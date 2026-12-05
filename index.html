@@ -261,6 +261,18 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
 @media(max-width:860px){.pn .btn{white-space:normal;justify-content:center;max-width:100%}.pn .bar input,.pn .bar select{flex:1 1 100%}.pn .pt .acts{width:100%}}
 .sm{font-size:12px;font-weight:700}
 .pt button.sm{background:none;color:inherit;border:1px solid var(--line);border-radius:999px}.pt button.sm.v,.pn .pt button.sm.v{background:var(--gs);color:var(--green-t);border-color:transparent}.pt button.sm.d{background:var(--rs);color:var(--red-t);border-color:transparent}
+
+/* alternativas de rota e navegação em tela cheia */
+#opcoes{display:grid;gap:8px;margin-top:10px}
+.alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.alt[aria-pressed=true]{border-color:var(--green);background:var(--gs)}
+.alt em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;padding:2px 9px;border-radius:999px;background:var(--rs);color:var(--red-t)}.alt em.v{background:var(--gs);color:var(--green-t)}
+#navtela{position:fixed;inset:0;z-index:1800;display:flex;flex-direction:column;background:#141312;color:#fff}#navtela[hidden]{display:none}
+.navtopo{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:linear-gradient(90deg,#b8061c 0,#000 48%,#0b7a39 100%)}.navtopo b{display:block;font-size:18px;font-weight:700}.navtopo b b{display:inline}.navtopo small{opacity:.85}
+#navmapa{flex:1;min-height:0}#navmapa #mapa{height:100%;border:0;border-radius:0}
+.navbarra{display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.navbarra button{flex:1;min-width:0;padding:12px 4px;border:0;border-radius:12px;background:#2c2a28;color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}.navbarra button.p{background:#0b7a39}.navbarra button:disabled{opacity:.35;cursor:default}
+#mqr{z-index:2100}
 </style>
 </head>
 <body>
@@ -314,9 +326,9 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
  <div class="mapbox"><div id="mapa" role="region" aria-label="Mapa do campus"></div><div id="lista"></div></div>
  <p id="msg" role="status"></p>
  <div class="card nav" id="chegar"><h3>Como <em class="r">chegar</em></h3>
-  <div class="grid"><label>De onde<select id="de"></select></label><label>Para onde<select id="para"></select></label><label class="f">Ou escolha uma rota pronta<select id="prontas"></select></label></div>
-  <div class="row"><button class="btn" id="tracar" type="button">Traçar rota</button><button class="btn t" id="limpar" type="button">Limpar</button><button class="btn tg" id="passeio" type="button" hidden>👣 Ver o caminho em fotos</button></div>
-  <p class="m" id="rmsg" role="status"></p><ol id="passos"></ol>
+  <div class="grid"><label>De onde<select id="de"></select></label><label>Para onde<select id="para"></select></label><label>Priorizar<select id="prio"><option value="tempo">Menor tempo</option><option value="dist">Menor distância</option></select></label><label>Ou escolha uma rota pronta<select id="prontas"></select></label></div>
+  <div class="row"><button class="btn" id="tracar" type="button">Traçar rota</button><button class="btn" id="iniciar" type="button" hidden>▶ Iniciar rota</button><button class="btn t" id="limpar" type="button">Limpar</button><button class="btn tg" id="passeio" type="button" hidden>👣 Ver o caminho em fotos</button></div>
+  <div id="opcoes"></div><p class="m" id="rmsg" role="status"></p><ol id="passos"></ol>
  </div>
 </div></section>
 </main>
@@ -437,6 +449,11 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
  <div class="row"><button class="btn" id="cbaixar" type="button">Baixar PNG</button><button class="btn t" id="ccopiar" type="button">Copiar link</button></div></div></div>
 <div id="print"></div>
 
+<div id="navtela" role="dialog" aria-modal="true" aria-label="Navegação" hidden>
+ <div class="navtopo" aria-live="polite"><b id="navtxt"></b><small id="navsub"></small></div>
+ <div id="navmapa"></div>
+ <div class="navbarra"><button type="button" id="navant">‹ Anterior</button><button type="button" id="navprox" class="p">Próximo ›</button><button type="button" id="navfoto">👣 Foto</button><button type="button" id="navqr">▦ QR</button><button type="button" id="navsair">✕ Sair</button></div>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -543,37 +560,71 @@ function grafo(){const N=[],V=[];
  const indice=p=>{const n=noDe(p);
   let i=N.findIndex(m=>n.ponto&&m.ponto==n.ponto);
   if(i<0)i=N.findIndex(m=>m.andar==n.andar&&metros(m,n)<4&&!(m.ponto&&n.ponto));
-  if(i<0){N.push(n);V.push(new Map());return N.length-1}
+  if(i<0){N.push(n);V.push(new Set());return N.length-1}
   if(n.ponto&&!N[i].ponto)N[i]=n;return i};
  ROTAS.forEach(r=>{let a=null;(r.paradas||[]).forEach(p=>{const b=indice(p);
-  if(a!==null&&a!==b){const d=metros(N[a],N[b])+(N[a].andar!=N[b].andar?10:0);V[a].set(b,d);V[b].set(a,d)}a=b})});
+  if(a!==null&&a!==b){V[a].add(b);V[b].add(a)}a=b})});
  return{N,V}}
 /* liga um local fora das rotas ao nó mais próximo do mesmo andar */
 function entrada(G,p,max){let i=p.ponto?G.N.findIndex(n=>n.ponto==p.ponto):-1;if(i>=0)return i;
  let m=max;G.N.forEach((n,k)=>{if(n.andar==p.andar){const d=metros(n,p);if(d<=m){m=d;i=k}}});return i}
-function caminho(origem,destino){const G=grafo(),a=entrada(G,origem,origem.gps?60:15),b=entrada(G,destino,15);if(a<0||b<0)return null;
- const D=G.N.map(()=>Infinity),ant=[],visto=new Set();D[a]=0;
+/* tempo estimado: 1,2 m/s a pé e 20 s a mais por andar subido ou descido */
+const NIVEL={terreo:0,a1:1,uag1:1,uag2:2,uag3:3},VEL=1.2,ESCADA=20;
+const lances=(a,b)=>a.andar==b.andar?0:Math.max(1,Math.abs(NIVEL[a.andar]-NIVEL[b.andar]));
+const CUSTO={tempo:(a,b)=>metros(a,b)/VEL+lances(a,b)*ESCADA,dist:(a,b)=>metros(a,b)+lances(a,b)*.01};
+const soma=(c,f)=>c.slice(1).reduce((t,n,i)=>t+f(c[i],n),0);
+const duracao=s=>{s=Math.max(5,Math.round(s/5)*5);return s<60?`${s} s`:`${Math.floor(s/60)} min${s%60?` ${s%60} s`:''}`};
+/* menor caminho (Dijkstra), podendo bloquear nós e trechos */
+function menor(G,a,b,custo,semN=new Set(),semT=new Set()){const D=G.N.map(()=>Infinity),ant=[],visto=new Set();D[a]=0;
  for(;;){let u=-1;D.forEach((d,i)=>{if(!visto.has(i)&&d<Infinity&&(u<0||d<D[u]))u=i});if(u<0||u==b)break;visto.add(u);
-  G.V[u].forEach((w,v)=>{if(D[u]+w<D[v]){D[v]=D[u]+w;ant[v]=u}})}
- if(D[b]==Infinity)return null;const c=[];for(let i=b;i!==undefined;i=ant[i]){c.unshift(G.N[i]);if(i==a)break}
- if(c[0].ponto!==origem.ponto||!origem.ponto)c.unshift(origem);
- if(c[c.length-1].ponto!==destino.ponto)c.push(destino);
- return c}
+  G.V[u].forEach(v=>{if(semN.has(v)||semT.has(u+'-'+v))return;const d=D[u]+custo(G.N[u],G.N[v]);if(d<D[v]){D[v]=d;ant[v]=u}})}
+ if(D[b]==Infinity)return null;const c=[b];while(c[0]!=a)c.unshift(ant[c[0]]);return c}
+/* os K melhores caminhos sem repetir local (algoritmo de Yen) */
+function varios(G,a,b,custo,K){const primeiro=menor(G,a,b,custo);if(!primeiro)return[];
+ const A=[primeiro],B=new Map(),peso=c=>soma(c.map(i=>G.N[i]),custo);
+ while(A.length<K){const ant=A[A.length-1];
+  for(let i=0;i<ant.length-1;i++){const raiz=ant.slice(0,i+1),chave=raiz.join(),semT=new Set();
+   A.forEach(p=>{if(p.slice(0,i+1).join()==chave)semT.add(p[i]+'-'+p[i+1])});
+   const resto=menor(G,ant[i],b,custo,new Set(raiz.slice(0,-1)),semT);
+   if(resto){const c=raiz.slice(0,-1).concat(resto);if(!A.some(p=>p.join()==c.join()))B.set(c.join(),c)}}
+  if(!B.size)break;
+  const prox=[...B.values()].sort((x,y)=>peso(x)-peso(y))[0];B.delete(prox.join());A.push(prox)}
+ return A}
+/* compara os caminhos possíveis entre origem e destino */
+function caminhos(origem,destino,prio){const G=grafo(),a=entrada(G,origem,origem.gps?60:15),b=entrada(G,destino,15);if(a<0||b<0)return[];
+ const unicos=new Map();['tempo','dist'].forEach(k=>varios(G,a,b,CUSTO[k],5).forEach(c=>unicos.set(c.join(),c)));
+ let L2=[...unicos.values()].map(ids=>{const c=ids.map(i=>G.N[i]);
+  if(c[0].ponto!==origem.ponto||!origem.ponto)c.unshift(origem);
+  if(c[c.length-1].ponto!==destino.ponto)c.push(destino);
+  return{nos:c,dist:soma(c,metros),tempo:soma(c,CUSTO.tempo)}});
+ if(!L2.length)return L2;
+ const md=Math.min(...L2.map(r=>r.dist)),mt=Math.min(...L2.map(r=>r.tempo));
+ L2.forEach(r=>{r.curta=r.dist-md<.5;r.rapida=r.tempo-mt<.5});
+ const outro=prio=='tempo'?'dist':'tempo';
+ L2=L2.filter(r=>r.curta||r.rapida||(r.dist<=md*2.5&&r.tempo<=mt*2.5)).sort((x,y)=>x[prio]-y[prio]||x[outro]-y[outro]);
+ const top=L2.slice(0,4);['curta','rapida'].forEach(k=>{if(!top.some(r=>r[k]))top.push(L2.find(r=>r[k]))});
+ return top}
 let rotaAtual=null,camadas=[];
 function desenharRota(){camadas.forEach(c=>c.remove());camadas=[];if(!rotaAtual)return;
  for(let i=1;i<rotaAtual.length;i++){const a=rotaAtual[i-1],b=rotaAtual[i],aqui=a.andar==andar||b.andar==andar;
   camadas.push(L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color:aqui?'#38bdf8':'#fff',weight:aqui?6:3,opacity:aqui?.95:.45,dashArray:aqui?null:'6 8',interactive:false}).addTo(map))}}
 const rumo=(a,b)=>['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'][Math.round(Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*4/Math.PI+8)%8];
-function mostrarRota(c){rotaAtual=c;
- let total=0,trecho=0,ini=c[0];const P=[];
- for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],d=metros(a,b);total+=d;trecho+=d;const muda=a.andar!=b.andar,l=b.ponto&&achar(b.ponto);
-  if(muda||l||i==c.length-1){P.push(`Siga cerca de ${Math.max(1,Math.round(trecho))} m a ${rumo(ini,b)}${l?` até ${esc(l.nome)}`:''}${muda?` e vá para: <b>${NA[b.andar]}</b>`:''}.`);trecho=0;ini=b}}
- $('passos').innerHTML=P.join('')?P.map(p=>`<li>${p}</li>`).join(''):'';
- $('rmsg').textContent=`Distância: cerca de ${Math.round(total)} m · ${Math.max(1,Math.round(total/72))} min a pé.`;
- $('passeio').hidden=!c.some(n=>n.ponto);
+let passos=[],alternativas=[],nav=null;
+function mostrarRota(c){rotaAtual=c;passos=[];
+ let trecho=0,ini=0;
+ for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];trecho+=metros(a,b);const muda=a.andar!=b.andar,l=b.ponto&&achar(b.ponto);
+  if(muda||l||i==c.length-1){passos.push({ini,fim:i,txt:`Siga cerca de ${Math.max(1,Math.round(trecho))} m a ${rumo(c[ini],b)}${l?` até ${esc(l.nome)}`:''}${muda?` e vá para: <b>${NA[b.andar]}</b>`:''}.`});trecho=0;ini=i}}
+ $('passos').innerHTML=passos.map(p=>`<li>${p.txt}</li>`).join('');
+ $('rmsg').textContent=`Distância: cerca de ${Math.round(soma(c,metros))} m · ${duracao(soma(c,CUSTO.tempo))} a pé.`;
+ $('passeio').hidden=!c.some(n=>n.ponto);$('iniciar').hidden=!passos.length;
  if(c[0].andar!=andar)setAndar(c[0].andar);else desenharRota();
  map.fitBounds(L.latLngBounds(c.map(n=>[n.lat,n.lng])),{padding:[40,40],maxZoom:19})}
-function limparRota(){rotaAtual=null;desenharRota();$('passos').innerHTML='';$('rmsg').textContent='';$('passeio').hidden=true;$('prontas').value=''}
+function escolher(i){const r=alternativas[i];if(!r)return;
+ $('opcoes').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k==i));mostrarRota(r.nos)}
+function listarAlternativas(){
+ $('opcoes').innerHTML=alternativas.map((r,i)=>`<button type="button" class="alt" data-i="${i}"><b>Rota ${i+1}</b><span>${Math.round(r.dist)} m · ${duracao(r.tempo)}</span>${r.rapida?'<em>Menor tempo</em>':''}${r.curta?'<em class="v">Menor distância</em>':''}</button>`).join('')+(alternativas.length==1?'<p class="m">Só há um caminho cadastrado entre esses locais.</p>':'')}
+$('opcoes').onclick=e=>{const b=e.target.closest('[data-i]');if(b)escolher(+b.dataset.i)};
+function limparRota(){encerrar();rotaAtual=null;passos=[];alternativas=[];desenharRota();$('opcoes').innerHTML=$('passos').innerHTML='';$('rmsg').textContent='';$('passeio').hidden=$('iniciar').hidden=true;$('prontas').value=''}
 function tracar(){const d=$('de').value,p=achar($('para').value);limparRota();
  if(!p){$('rmsg').textContent='Escolha o destino.';return}
  let o;
@@ -582,12 +633,42 @@ function tracar(){const d=$('de').value,p=achar($('para').value);limparRota();
  else if(eu){const g=eu.getLatLng();o={lat:g.lat,lng:g.lng,andar:'terreo',gps:true}}
  if(!o){$('rmsg').textContent='Não sei onde você está. Escaneie um QR Code, ative o GPS ou escolha a origem.';return}
  if(o.ponto==p.id){$('rmsg').textContent='Você já está no destino.';return}
- const c=caminho(o,{lat:p.lat,lng:p.lng,andar:p.andar,ponto:p.id});
- if(!c){$('rmsg').textContent=`Ainda não há caminho cadastrado entre esses locais. ${p.nome} fica a cerca de ${Math.round(metros(o,p))} m em linha reta, a ${rumo(o,p)} (${NA[p.andar]}).`;ir(p.id);return}
- mostrarRota(c)}
+ alternativas=caminhos(o,{lat:p.lat,lng:p.lng,andar:p.andar,ponto:p.id},$('prio').value);
+ if(!alternativas.length){$('rmsg').textContent=`Ainda não há caminho cadastrado entre esses locais. ${p.nome} fica a cerca de ${Math.round(metros(o,p))} m em linha reta, a ${rumo(o,p)} (${NA[p.andar]}).`;ir(p.id);return}
+ listarAlternativas();escolher(0)}
 $('tracar').onclick=tracar;$('limpar').onclick=limparRota;
+$('prio').onchange=()=>{if(alternativas.length)tracar()};
 $('prontas').onchange=()=>{const v=$('prontas').value,r=ROTAS.find(x=>String(x.id)==v);limparRota();if(!r)return;$('prontas').value=v;mostrarRota(r.paradas.map(noDe))};
 $('passeio').onclick=()=>passeio(rotaAtual.filter(n=>n.ponto).map(n=>achar(n.ponto)),true);
+
+/* ===== Navegação em tela cheia ===== */
+const marcaMapa=document.createComment('mapa');
+function iniciar(){if(!rotaAtual||!passos.length)return;
+ if(nav===null){const m=$('mapa');m.before(marcaMapa);$('navmapa').appendChild(m);$('navtela').hidden=false;document.body.style.overflow='hidden';map.closePopup()}
+ if(qrPos)gps();
+ nav=0;map.invalidateSize();passoNav(0)}
+function encerrar(){if(nav===null)return;nav=null;marcaMapa.replaceWith($('mapa'));$('navtela').hidden=true;document.body.style.overflow='';map.invalidateSize();desenharRota();$('chegar').scrollIntoView()}
+/* o último "passo" (passos.length) é a chegada */
+function passoNav(i){if(nav===null)return;nav=Math.max(0,Math.min(i,passos.length));
+ const fim=nav==passos.length,p=passos[nav],nos=fim?[rotaAtual[rotaAtual.length-1]]:rotaAtual.slice(p.ini,p.fim+1),resto=fim?[]:rotaAtual.slice(p.ini),destino=rotaAtual[rotaAtual.length-1].ponto;
+ $('navtxt').innerHTML=fim?`🏁 Você chegou${destino?`: ${esc(achar(destino).nome)}`:''}!`:p.txt;
+ $('navsub').textContent=fim?'':`Passo ${nav+1} de ${passos.length} · faltam ${Math.round(soma(resto,metros))} m · ${duracao(soma(resto,CUSTO.tempo))}`;
+ $('navant').disabled=!nav;$('navprox').disabled=fim;$('navfoto').disabled=!nos[nos.length-1].ponto;
+ if(nos[0].andar!=andar)setAndar(nos[0].andar);else desenharRota();
+ if(!fim)camadas.push(L.polyline(nos.map(n=>[n.lat,n.lng]),{color:'#facc15',weight:8,opacity:.95,interactive:false}).addTo(map));
+ map.fitBounds(L.latLngBounds(nos.map(n=>[n.lat,n.lng])),{padding:[60,60],maxZoom:20})}
+/* QR escaneado durante a rota: segue dali; se estiver fora do caminho, recalcula */
+function renavegar(id){const k=rotaAtual.findIndex(n=>n.ponto==id);
+ if(k>=0){const i=passos.findIndex(p=>k<p.fim);passoNav(i<0?passos.length:i);return}
+ const destino=rotaAtual[rotaAtual.length-1].ponto;if(!destino)return;
+ $('de').value='';$('para').value=destino;tracar();iniciar()}
+$('iniciar').onclick=iniciar;$('navsair').onclick=encerrar;
+$('navant').onclick=()=>passoNav(nav-1);$('navprox').onclick=()=>passoNav(nav+1);
+$('navfoto').onclick=()=>{const n=rotaAtual[nav<passos.length?passos[nav].fim:rotaAtual.length-1];passeio([achar(n.ponto)])};
+/* ao ar livre, o GPS avança o passo sozinho */
+map.on('locationfound',e=>{if(nav===null||qrPos||e.accuracy>20||nav>=passos.length)return;const n=rotaAtual[passos[nav].fim];
+ if(n.andar=='terreo'&&rotaAtual[passos[nav].ini].andar=='terreo'&&metros(e.latlng,n)<12)passoNav(nav+1)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&nav!==null&&!document.querySelector('.ov:not([hidden])'))encerrar()},true);
 function opcoes(){const de=$('de').value,pa=$('para').value;
  const o=[...LOCAIS].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(l=>`<option value="${esc(l.id)}">${esc(l.nome)} (${NA[l.andar]||''})</option>`).join('');
  $('de').innerHTML='<option value="">📍 Onde estou agora</option>'+o;$('para').innerHTML='<option value="">Escolha o destino…</option>'+o;
@@ -619,7 +700,7 @@ let eu,qrPos=null;
 function pontoEu(ll,txt){if(eu)eu.setLatLng(ll);else eu=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="eu"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:1000,interactive:false}).addTo(map);$('msg').textContent=txt}
 map.on('locationfound',e=>{if(qrPos)return;const dentro=bounds0.pad(1).contains(e.latlng),primeira=!eu;
  pontoEu(e.latlng,`Você está aqui (precisão de cerca de ${Math.round(e.accuracy)} m).`+(dentro?'':' Você parece estar fora do campus.'));
- if(primeira&&dentro)map.flyTo(e.latlng,19,{duration:.8})});
+ if(primeira&&dentro&&nav===null)map.flyTo(e.latlng,19,{duration:.8})});
 map.on('locationerror',()=>{if(!eu)$('msg').textContent='Não foi possível obter sua localização. Permita o acesso ao GPS ou escaneie um QR Code.'});
 function gps(){qrPos=null;$('msg').textContent='Buscando sinal de GPS…';map.stopLocate();map.locate({watch:true,enableHighAccuracy:true})}
 $('gps').onclick=()=>{const t=eu&&eu.getLatLng();gps();if(t)map.flyTo(t,19)};
@@ -627,8 +708,10 @@ $('gps').onclick=()=>{const t=eu&&eu.getLatLng();gps();if(t)map.flyTo(t,19)};
 /* ===== QR Code: cada ponto tem o seu; ao escanear, mostra "você está aqui" ===== */
 let stream,rodando=false,qrPonto=null,sessao=0;
 function aqui(id){const l=achar(id);if(!l)return;
- qrPonto=id;qrPos=L.latLng(l.lat,l.lng);map.stopLocate();pontoEu(qrPos,`Você está aqui: ${l.icone} ${l.nome} (via QR Code).`);ir(id);
- $('aquit').textContent=`📍 Você está aqui: ${l.nome} · ${NA[l.andar]}`;$('aqui').hidden=false;$('de').value='';
+ qrPonto=id;qrPos=L.latLng(l.lat,l.lng);map.stopLocate();pontoEu(qrPos,`Você está aqui: ${l.icone} ${l.nome} (via QR Code).`);
+ $('aquit').textContent=`📍 Você está aqui: ${l.nome} · ${NA[l.andar]}`;$('aqui').hidden=false;
+ if(nav!==null){renavegar(id);return}
+ $('de').value='';ir(id);
  $('mapa-sec').scrollIntoView({behavior:'smooth'})}
 $('aquir').onclick=()=>{$('de').value='';$('chegar').scrollIntoView({behavior:'smooth'});$('para').focus({preventScroll:true})};
 $('aquiv').onclick=()=>passeio([achar(qrPonto)]);
@@ -649,7 +732,7 @@ async function abrirQR(){
    else if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height);t=r&&r.data}}catch(e){}
   if(t&&lerQR(t))return;setTimeout(loop,250)})();
 }
-$('qr').onclick=$('qr2').onclick=abrirQR;
+$('qr').onclick=$('qr2').onclick=$('navqr').onclick=abrirQR;
 $('gps').addEventListener('click',()=>{qrPonto=null;$('aqui').hidden=true});
 /* Link do QR: .../index.html?local=entrada-biblioteca */
 function deepLink(){const id=new URLSearchParams(location.search).get('local')||location.hash.slice(1);if(id&&achar(id))aqui(id)}
