@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b8061c">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('tema')}catch(e){}
+if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme:dark)').matches?'escuro':'claro';
+document.documentElement.setAttribute('data-tema',t)})();
+</script>
+<title>IFMAP · Navegação do IFPB Campus João Pessoa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light;--bg:#fafaf9;--ink:#1a1a1a;--mut:#666;--card:#fff;--line:#ebe9e7;--red:#c8102e;--green:#1f8a4c;--red-t:var(--red);--green-t:var(--green);--rs:rgba(200,16,46,.10);--gs:rgba(31,138,76,.12);--sh:0 10px 40px rgba(30,20,20,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-tema="escuro"]{color-scheme:dark;--bg:#121211;--ink:#eeece9;--mut:#aba6a1;--card:#1e1d1c;--line:#34312f;--red-t:#ff6e80;--green-t:#4fd98e;--rs:rgba(200,16,46,.20);--gs:rgba(31,138,76,.22);--sh:0 10px 40px rgba(0,0,0,.55)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.65 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.05}
+em{font-style:normal}.r{color:var(--red-t)}.g{color:var(--green-t)}
+
+/* Cabeçalho */
+header{position:sticky;top:0;z-index:30;height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;background:linear-gradient(90deg,#4a020c 0,#000 20%,#000 52%,#0b7a39 100%);color:#fff;box-shadow:0 8px 26px -12px rgba(0,0,0,.55)}
+.brand{display:flex;flex-direction:column;text-decoration:none;color:#fff;line-height:1.1}
+.brand b{font-size:26px;font-weight:900;letter-spacing:-.03em}.brand b i{font-style:normal;color:#ff2a44}
+.brand span{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.85}
+nav{display:flex;align-items:center;gap:6px}
+nav>a:not(.btn){color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;opacity:.85}
+nav>a:not(.btn):hover,nav>a.act{opacity:1;background:rgba(255,255,255,.14)}
+.tema{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;padding:0}
+.tema svg{grid-area:1/1;width:20px;height:20px}.i-sol{display:none}
+:root[data-tema="escuro"] .i-sol{display:block}:root[data-tema="escuro"] .i-lua{display:none}
+
+/* Botões */
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:7px;padding:11px 22px;border-radius:999px;font:700 13px/1 inherit;font-family:inherit;text-decoration:none;background:var(--red);color:#fff;border:1px solid var(--red);box-shadow:0 8px 20px -8px var(--red);cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,color .3s,border-color .3s}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,var(--red) 0,var(--red) 30%,var(--green) 100%);transform:translateX(-101%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.btn:hover::before,.btn:focus-visible::before{transform:none}
+.btn:hover{color:#fff!important;border-color:var(--green)!important;transform:translateY(-3px) scale(1.04);box-shadow:0 16px 30px -12px rgba(31,138,76,.65)!important}
+.btn.t{background:var(--rs);color:var(--red-t);box-shadow:none;border-color:transparent}
+.btn.tg{background:var(--gs);color:var(--green-t);box-shadow:none;border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+
+/* Início */
+.hero{min-height:calc(100svh - 68px);display:flex;align-items:center;padding:40px 0 60px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;width:100%}
+.tag{display:inline-block;margin-bottom:18px;padding:6px 14px;border-radius:999px;background:var(--gs);color:var(--green-t);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+h1{font-size:clamp(2.6rem,7vw,5rem)}h1 span{display:block}
+.hero p{max-width:46ch;color:var(--mut);margin:20px 0 22px}
+.panel{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--sh);padding:28px}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--red),var(--green))}
+.st{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.st:last-child{border:0}
+.st b{font-size:30px;letter-spacing:-.03em;min-width:62px}.st:nth-child(odd) b{color:var(--red-t)}.st:nth-child(even) b{color:var(--green-t)}
+.st span{color:var(--mut);font-size:14px;line-height:1.35}
+
+/* Seções */
+section{padding:80px 0}
+h2{font-size:clamp(2rem,5vw,3.2rem);margin-bottom:12px}
+.lead{max-width:60ch;color:var(--mut);margin:0 0 28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--sh)}
+.card small{display:block;color:var(--green-t);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;margin-bottom:6px}
+.card h3{font-size:1.25rem;margin-bottom:6px}.card p{margin:0;color:var(--mut);font-size:14px}
+
+/* Mapa */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 200px;padding:11px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 12px inherit;font-family:inherit;cursor:pointer}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chip.off{opacity:.45}
+.mapbox{display:grid;grid-template-columns:1fr 290px;gap:14px}
+#mapa{height:min(72vh,560px);border-radius:18px;border:1px solid var(--line);box-shadow:var(--sh);z-index:1}
+#lista{max-height:min(72vh,560px);overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+#lista button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 13px inherit;font-family:inherit;cursor:pointer}
+#lista button:hover{border-color:var(--green)}#lista button i{width:10px;height:10px;border-radius:50%;flex:none}
+#lista small{margin-left:auto;color:var(--mut);font-weight:400}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.eu{background:#2563eb;border:3px solid #fff;border-radius:50%;width:16px;height:16px;box-shadow:0 0 0 6px rgba(37,99,235,.25)}
+#msg{color:var(--mut);font-size:13px;margin:10px 0 0;min-height:1.4em}
+
+footer{padding:40px 0 calc(24px + env(safe-area-inset-bottom,0px));color:#fff;background:linear-gradient(90deg,#b8061c 0,#7a0012 24%,#050505 54%,#0b7a39 100%)}
+footer b{font-size:22px;font-weight:900}footer p{margin:6px 0 0;font-size:12px;opacity:.8}
+
+.mnav{display:none}
+@media(max-width:960px){
+ nav>a:not(.btn){display:none}.hero .wrap{grid-template-columns:1fr}.hero{min-height:0}
+ .mapbox{grid-template-columns:1fr}#lista{max-height:260px}
+ body{padding-bottom:64px}
+ .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;padding-bottom:env(safe-area-inset-bottom,0px);background:rgba(250,250,249,.96);border-top:1px solid var(--line)}
+ :root[data-tema="escuro"] .mnav{background:rgba(18,18,17,.96)}
+ .mnav a{flex:1;text-align:center;padding:10px 4px;font-size:11px;font-weight:700;text-decoration:none;color:var(--mut)}
+ .mnav a.act{color:var(--red-t)}
+}
+
+html{scroll-padding-top:84px}
+@keyframes bl{50%{opacity:0}}
+.cur::after{content:"";display:inline-block;width:.06em;height:.85em;background:currentColor;margin-left:.06em;vertical-align:-.05em;animation:bl 1s steps(1) infinite}
+h1 span{min-height:1.05em}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.12);color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.ib svg{width:20px;height:20px}.dl{position:relative}
+.menu{position:absolute;right:0;top:50px;min-width:230px;padding:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.menu[hidden]{display:none}.menu p{margin:6px 12px;font-size:11px;color:var(--mut)}
+.menu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}.menu button:hover{background:var(--gs)}
+.floors{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}.floors .chip{white-space:nowrap}
+.floors .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.pin{display:grid;place-items:center;width:30px;height:30px;font-size:15px;line-height:1}
+#lista .ic{width:22px;text-align:center;font-size:16px}
+.vazio{color:var(--mut);margin:0}
+.ov{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(10,8,8,.62);backdrop-filter:blur(4px);overflow:auto}.ov[hidden]{display:none}
+.box{position:relative;width:min(420px,100%);max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:20px;padding:26px;border-top:6px solid var(--red);box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px}
+.box.wide{width:min(640px,100%)}
+.box .x{position:absolute;right:12px;top:8px;border:0;background:none;color:var(--mut);font-size:28px;line-height:1;cursor:pointer}
+.box h3{font-size:1.4rem}.box h4{margin:8px 0 0;font-size:1rem}.box .sub{margin:0;color:var(--mut);font-size:13px}
+.box label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.box textarea{resize:vertical;min-height:96px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.box input,.box select{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .f{grid-column:1/-1}
+.m{min-height:1.4em;margin:0;font-size:13px;color:var(--mut)}
+#qv{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#000}
+.pt{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.pt span:nth-child(2){flex:1}
+.pt button{border:0;background:var(--rs);color:var(--red-t);padding:6px 10px;border-radius:8px;font:700 12px inherit;font-family:inherit;cursor:pointer}
+#lpts{max-height:none}
+@media(max-width:960px){.ib span{display:none}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.cur::after{animation:none}}
+
+/* fundo da inspiração: brilhos suaves vermelho/verde */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(420px 360px at 4% 18%,var(--rs),transparent 70%),radial-gradient(460px 420px at 98% 70%,var(--gs),transparent 70%),radial-gradient(380px 320px at 90% 8%,var(--rs),transparent 70%)}
+
+/* rodapé */
+footer{position:relative;overflow:hidden}
+footer::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 140% at 12% 130%,rgba(255,60,60,.45),transparent 60%),radial-gradient(70% 140% at 92% 130%,rgba(50,210,110,.45),transparent 60%),radial-gradient(40% 80% at 55% -20%,rgba(255,255,255,.07),transparent 70%)}
+footer .wrap{position:relative;z-index:1}
+.fw{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;align-items:flex-end}
+footer b i{font-style:normal}
+.fl{display:flex;flex-wrap:wrap;gap:8px}
+.fl a,.fl button{color:#fff;text-decoration:none;font:700 13px inherit;font-family:inherit;padding:10px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);cursor:pointer}
+.fl a:hover,.fl button:hover{background:rgba(255,255,255,.22)}
+.cr{flex-basis:100%}
+/* guia lateral (barra vertical de bolinhas) */
+.gd{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:22px;padding:16px 9px;border-radius:999px;background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
+:root[data-tema="escuro"] .gd{background:rgba(30,29,28,.8)}
+.gd::before{content:"";position:absolute;left:50%;top:22px;bottom:22px;width:2px;margin-left:-1px;background:rgba(128,128,128,.25);border-radius:2px}
+.gd b{position:absolute;left:50%;top:22px;width:2px;margin-left:-1px;height:calc((100% - 44px)*var(--p,0));background:linear-gradient(var(--red),var(--green));border-radius:2px;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.gd a{position:relative;z-index:1;display:block;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid #b9b4b0;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.gd a span{position:absolute;right:calc(100% + 16px);top:50%;transform:translate(8px,-50%);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:999px;box-shadow:0 6px 16px -8px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .3s}
+.gd a:hover span,.gd a:focus-visible span,.gd a.on span{opacity:1;transform:translate(0,-50%)}
+.gd a.pass,.gd a:hover{border-color:var(--red)}.gd a:hover{transform:scale(1.2)}
+.gd a.on{border-color:transparent;background:linear-gradient(135deg,var(--red),var(--green));transform:scale(1.3)}
+/* mensagens no painel */
+.mg{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.mg p{margin:6px 0;white-space:pre-wrap}.mg.ok{opacity:.6}
+.mg button{margin-right:6px;border:0;background:var(--gs);color:var(--green-t);padding:7px 11px;border-radius:8px;font:700 12px inherit;font-family:inherit;cursor:pointer}.mg button[data-md]{background:var(--rs);color:var(--red-t)}
+/* celular */
+@media(max-width:700px){
+ header{padding:0 12px;gap:6px}nav{gap:4px}.brand{padding:5px 11px}.brand span{display:none}.brand b{font-size:22px}
+ .wrap{padding:0 16px}section{padding:56px 0}.hero{padding:28px 0 40px}
+ .row .btn{flex:1 1 100%;justify-content:center}
+ .tools input{flex:1 1 100%}.tools .btn{flex:1 1 calc(50% - 4px);justify-content:center}
+ .chip{padding:10px 14px}#mapa{height:60vh;border-radius:14px}
+ .gd{display:none}
+ .ov{align-items:end;padding:0}.box,.box.wide{width:100%;max-height:90vh;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+ .box input,.box select,.box textarea,.tools input{font-size:16px}
+ .menu{position:fixed;left:12px;right:12px;top:76px;min-width:0}
+ .fw{align-items:flex-start}.fl{width:100%}
+}
+
+/* painel da administração (dashboard com menu lateral) */
+.pn{position:fixed;inset:0;z-index:1900;display:grid;grid-template-columns:252px minmax(0,1fr);background:var(--bg);color:var(--ink);overflow:hidden}.pn[hidden]{display:none}
+.pn-side{display:flex;flex-direction:column;min-height:0;padding:18px 12px 14px;background:#141312;color:#fff;border-right:1px solid #2a2725}
+.pn-brand{padding:4px 10px 18px}.pn-brand strong{display:block;font-size:22px;font-weight:900;letter-spacing:-.03em}.pn-brand strong i{font-style:normal;color:#ff2a44}.pn-brand small{color:#9a928c;font-size:12px}
+.pn-tabs{flex:1;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.pn-tab{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:10px;background:none;color:#b9b2ad;text-align:left;font:600 13.5px inherit;font-family:inherit;cursor:pointer}
+.pn-tab svg{width:18px;height:18px;flex:none}.pn-tab:hover{background:rgba(255,255,255,.07);color:#fff}
+.pn-tab[aria-selected="true"]{background:rgba(255,255,255,.12);color:#fff}
+.pn-tab[aria-selected="true"]::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--red),var(--green))}
+.pn-tab i{margin-left:auto;font-style:normal;padding:1px 7px;border-radius:999px;background:var(--red);color:#fff;font-size:10px}.pn-tab i[hidden]{display:none}
+.pn-foot{display:flex;flex-direction:column;gap:8px;padding:12px 6px 0;border-top:1px solid #2a2725}
+.pn-who{color:#cfc8c4;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.pn-bt{padding:8px 12px;border-radius:999px;border:1px solid var(--red);background:var(--red);color:#fff;font:700 12px inherit;font-family:inherit;cursor:pointer}.pn-bt.g{background:none;border-color:rgba(255,255,255,.25)}
+.pn-content{min-width:0;min-height:0;overflow-y:auto;background:radial-gradient(500px 360px at 100% 0,var(--rs),transparent 70%),radial-gradient(500px 420px at 0 100%,var(--gs),transparent 70%)}
+.pn-ph{width:min(1100px,100%);margin:0 auto;padding:26px 20px 0}.pn-ph h2{font-size:24px}.pn-ph p{margin:4px 0 0;color:var(--mut);font-size:13.5px}
+.pn-main{width:min(1100px,100%);margin:0 auto;padding:18px 20px 60px}
+.pn-sec{display:flex;flex-direction:column;gap:14px}.pn-sec[hidden]{display:none}
+.pn-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.pn-st,.pn-card{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.pn-st small{display:block;color:var(--mut);font-size:12px;font-weight:600}.pn-st b{display:block;margin:4px 0 2px;font-size:30px;letter-spacing:-.02em;line-height:1.1}.pn-st.r b{color:var(--red-t)}.pn-st.v b{color:var(--green-t)}.pn-st span{font-size:11.5px;color:var(--mut)}
+.pn-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.pn-bar h4{margin:0}
+.pn label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.pn input,.pn select{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.pn .pt button.v{background:var(--gs);color:var(--green-t)}
+.av{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--green));color:#fff;font-weight:800;font-size:13px}
+.pick{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:999px;background:#141312;color:#fff;font-size:13px;box-shadow:var(--sh);white-space:nowrap}
+.pick button{border:0;border-radius:999px;padding:7px 12px;background:var(--red);color:#fff;font:700 12px inherit;font-family:inherit;cursor:pointer}
+@media(max-width:860px){.pn{grid-template-columns:84px minmax(0,1fr)}.pn-side{padding:12px 6px 10px}.pn-brand{padding:2px 0 10px;text-align:center}.pn-brand strong{font-size:15px}.pn-brand small{display:none}
+ .pn-tab{flex-direction:column;justify-content:center;gap:3px;padding:9px 2px;font-size:9.5px;text-align:center}.pn-tab svg{width:20px;height:20px}.pn-tab i{position:absolute;top:3px;right:5px;margin:0}.pn-tab[aria-selected="true"]::before{display:none}
+ .pn-who{display:none}.pn-bt{padding:7px 2px;font-size:10px}.pn-ph{padding:16px 12px 0}.pn-ph h2{font-size:19px}.pn-main{padding:14px 12px 28px}.pn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.pn input,.pn select{font-size:16px}}
+
+/* cabeçalho na cor da inspiração */
+header{background:linear-gradient(90deg,#b8061c 0,#000 48%,#0b7a39 100%)}
+@keyframes flow{to{background-position:200% 0}}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--red),var(--green),var(--red));background-size:200% 100%;animation:flow 6s linear infinite}
+
+/* painel no estilo da inspiração */
+.pn-side,.pn-content{position:relative;z-index:1}
+.glow{position:absolute;inset:-40%;z-index:0;pointer-events:none;animation:gira 32s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.glow::before,.glow::after{content:"";position:absolute;width:46vw;height:46vw;max-width:720px;max-height:720px;border-radius:50%;filter:blur(90px);opacity:.16}
+.glow::before{background:var(--red);top:22%;left:24%}.glow::after{background:var(--green);bottom:22%;right:24%}
+:root[data-tema="escuro"] .glow::before,:root[data-tema="escuro"] .glow::after{opacity:.34}
+.pn-content{background:none}
+.pn section{padding:0}.pn h4{margin:8px 0 0;font-size:14px}
+.pn-st,.pn-card,.tile{background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pn-card{min-width:0}
+.hello{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:24px 22px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#b8061c,#1b1211 55%,#0b7a39);box-shadow:var(--sh)}
+.hello h3{margin:0 0 4px;font-size:clamp(20px,4vw,28px)}.hello p{margin:0;opacity:.85}
+.clock{text-align:right}.clock b{display:block;font-size:clamp(32px,6vw,48px);line-height:1;letter-spacing:-.03em}.clock span{font-size:13px;opacity:.8}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.g2>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.info{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.info:last-child{border:0}.info span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-h strong::first-letter{text-transform:uppercase}.cal-h strong{display:block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.cal span,.cal button{padding:7px 0;border:0;border-radius:8px;background:none;color:inherit;font:inherit}.cal button{cursor:pointer}.cal button:hover{background:var(--rs)}
+.cal .w{color:var(--mut);font-size:11px;font-weight:700}.cal .ev{font-weight:700;box-shadow:inset 0 0 0 1px var(--green)}
+.cal .hj{background:linear-gradient(135deg,var(--red),var(--green));color:#fff;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{text-align:left;font:inherit;color:inherit;cursor:pointer;padding:16px;border-radius:14px;border:1px solid var(--line)}
+.tile:hover{border-color:var(--mut);transform:translateY(-2px)}.tile b{display:block}.tile span{color:var(--mut);font-size:13px}
+.sm{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:inherit;font:700 12px inherit;font-family:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+.sm.v{background:var(--gs);color:var(--green-t);border-color:transparent}.sm.d{background:var(--rs);color:var(--red-t);border-color:transparent}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.pn .pt{flex-wrap:wrap}.pn .pt>span:nth-child(2){min-width:150px;overflow-wrap:anywhere}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar h4{margin:0 auto 0 0}
+.msg{padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red)}.msg.ok{border-left-color:var(--green)}
+.msg .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}.msg time{margin-left:auto;color:var(--mut);font-size:12px}.msg a{color:var(--red-t)}.msg a.sm{color:inherit}
+.msg p{margin:10px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.tag2{padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;text-transform:uppercase;background:var(--rs);color:var(--red-t)}
+.tag2.s{background:var(--gs);color:var(--green-t)}.tag2.p{background:rgba(80,90,200,.16);color:#7a86ff}
+.amapa{height:min(62vh,520px);border-radius:14px;border:1px solid var(--line);z-index:1}
+.pn .floors{margin:0}
+.pop{display:flex;flex-direction:column;gap:6px;min-width:150px;color:#1a1a1a}.pop button{padding:7px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font:700 12px Arial;cursor:pointer}
+.parada{width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 11px Arial;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+
+/* como chegar, QR e street view */
+.card.nav{margin-top:14px}.card.nav .grid{margin-top:10px}.card.nav label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.card.nav select{width:100%;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.card.nav ol{margin:10px 0;padding-left:20px;font-size:14px}
+.aqui{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:12px 16px;border-radius:14px;border:2px solid var(--green);background:var(--gs)}.aqui[hidden]{display:none}.aqui b{margin-right:auto}
+#svimg{width:100%;height:min(52vh,380px);border-radius:14px;overflow:hidden;background:#141312;color:#fff;display:grid;place-items:center;text-align:center}
+#svimg img{width:100%;height:100%;object-fit:contain}
+#codec{display:block;width:min(100%,340px);margin:0 auto;border:1px solid var(--line);border-radius:12px}
+#print{display:none}
+@media print{body.imprimindo>*{display:none!important}body.imprimindo{padding:0;background:#fff}body.imprimindo::before{display:none}
+ body.imprimindo>#print{display:grid!important;grid-template-columns:1fr 1fr;gap:8mm}#print img{width:100%;break-inside:avoid;border:1px dashed #999}}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}.clock{text-align:left}.pn-tab{flex:none}}
+@media(prefers-reduced-motion:reduce){header::after,.glow{animation:none}}
+.pn .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pn label,.pn .row,.pn fieldset{min-width:0}.pn input,.pn select{min-width:0;max-width:100%}
+.pn-sec{min-width:0}.pn .pt small{overflow-wrap:anywhere}
+@media(max-width:960px){.pn .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.pn .btn{white-space:normal;justify-content:center;max-width:100%}.pn .bar input,.pn .bar select{flex:1 1 100%}.pn .pt .acts{width:100%}}
+.sm{font-size:12px;font-weight:700}
+.pt button.sm{background:none;color:inherit;border:1px solid var(--line);border-radius:999px}.pt button.sm.v,.pn .pt button.sm.v{background:var(--gs);color:var(--green-t);border-color:transparent}.pt button.sm.d{background:var(--rs);color:var(--red-t);border-color:transparent}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="#inicio" aria-label="IFMAP, início"><b>IF<i>MAP</i></b></a>
+ <nav aria-label="Principal">
+  <a href="#quem">Quem somos</a><a href="#mapa-sec">Mapa</a>
+  <button class="ib" id="duvb" type="button" title="Dúvidas / sugestão" aria-label="Dúvidas / sugestão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Dúvidas / sugestão</span></button>
+  <div class="dl"><button class="ib" id="dlb" type="button" aria-label="Baixar mapa" aria-expanded="false" title="Baixar mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></button><div class="menu" id="dlm" hidden></div></div>
+  <button class="ib adm" id="admb" type="button" title="Entrada da administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Entrar</span></button>
+  <button class="tema" id="tema" type="button" aria-label="Alternar modo escuro" title="Modo escuro">
+   <svg class="i-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+   <svg class="i-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+  </button>
+ </nav>
+</header>
+<div class="mnav"><a href="#inicio" class="act">Início</a><a href="#quem">Quem somos</a><a href="#mapa-sec">Mapa</a></div>
+
+<main>
+<div class="hero" id="inicio"><div class="wrap">
+ <div>
+  <span class="tag">IFPB · Campus João Pessoa</span>
+  <h1 aria-label="Encontre seu caminho no campus."><span class="r" id="t1" aria-hidden="true"></span><span class="g" id="t2" aria-hidden="true"></span></h1>
+  <p>O IFMAP é o sistema de navegação do Campus João Pessoa do IFPB. Ele foi pensado para estudantes que ainda se perdem entre blocos, entradas e setores: basta escanear um QR Code ou usar o GPS do celular para saber onde você está e para onde ir.</p>
+  <div class="row"><a class="btn" href="#mapa-sec">Abrir o mapa</a><button class="btn tg" id="qr2" type="button">Escanear QR Code</button><a class="btn t" href="#quem">Quem somos</a></div>
+ </div>
+ <div class="panel">
+  <div class="st"><b id="nloc">24</b><span>locais mapeados no campus</span></div>
+  <div class="st"><b>QR</b><span>Códigos espalhados pelo campus mostram onde você está</span></div>
+  <div class="st"><b>GPS</b><span>Localização aproximada nas áreas externas</span></div>
+ </div>
+</div></div>
+
+<section id="quem"><div class="wrap">
+ <h2>Quem <em class="r">somos</em></h2>
+ <p class="lead">O IFMAP nasceu como Trabalho de Conclusão de Curso (TCC) de estudantes do IFPB Campus João Pessoa, a partir de um problema real: o campus não tem um mapa, e quem chega pela primeira vez sente muita dificuldade para se locomover.</p>
+ <div class="cards">
+  <!-- EDITE: coloque seus dados reais -->
+  <div class="card"><small>Autor(a)</small><h3>Pedro Cauã F. Silva</h3><p>Estudante do IFPB · Campus João Pessoa<br>[Seu curso]</p></div>
+  <div class="card"><small>Orientador(a)</small><h3>[Nome do orientador]</h3><p>Professor(a) do IFPB · Campus João Pessoa</p></div>
+  <div class="card"><small>Nossa missão</small><h3>Ninguém perdido</h3><p>Ajudar todos os estudantes, especialmente os ingressantes, a chegar com autonomia a qualquer lugar do campus.</p></div>
+ </div>
+</div></section>
+
+<section id="mapa-sec" style="padding-top:20px"><div class="wrap">
+ <h2>Mapa do <em class="g">campus</em></h2>
+ <p class="lead">Escolha o andar, busque pelo nome ou toque num ponto para ver os detalhes. A bolinha azul mostra onde você está.</p>
+ <div class="aqui" id="aqui" hidden role="status"><b id="aquit"></b><button class="btn" id="aquir" type="button">Para onde vou?</button><button class="btn tg" id="aquiv" type="button">Ver o local</button></div>
+ <div class="floors" id="andares" role="group" aria-label="Andar"></div>
+ <div class="tools"><input id="busca" type="search" placeholder="Buscar local (ex.: biblioteca, ginásio…)" aria-label="Buscar local"><span id="chips" style="display:contents"></span><button class="btn" id="qr" type="button">Escanear QR Code</button><button class="btn tg" id="gps" type="button">📍 Minha localização</button></div>
+ <div class="mapbox"><div id="mapa" role="region" aria-label="Mapa do campus"></div><div id="lista"></div></div>
+ <p id="msg" role="status"></p>
+ <div class="card nav" id="chegar"><h3>Como <em class="r">chegar</em></h3>
+  <div class="grid"><label>De onde<select id="de"></select></label><label>Para onde<select id="para"></select></label><label class="f">Ou escolha uma rota pronta<select id="prontas"></select></label></div>
+  <div class="row"><button class="btn" id="tracar" type="button">Traçar rota</button><button class="btn t" id="limpar" type="button">Limpar</button><button class="btn tg" id="passeio" type="button" hidden>👣 Ver o caminho em fotos</button></div>
+  <p class="m" id="rmsg" role="status"></p><ol id="passos"></ol>
+ </div>
+</div></section>
+</main>
+
+<footer id="contato"><div class="wrap fw">
+ <div><b>IF<i>MAP</i></b><p>Navegação do IFPB · Campus João Pessoa · Projeto de TCC</p><p>Desenvolvido por Pedro Cauã F. Silva</p></div>
+ <div class="fl"><a href="#quem">Quem somos</a><a href="#mapa-sec">Mapa</a><button id="duvf" type="button">Dúvidas / sugestão</button></div>
+ <p class="cr">Mapa: Imagens © Esri, Maxar, Earthstar Geographics</p>
+</div></footer>
+
+<div class="gd" id="gd" role="navigation" aria-label="Seções da página"><b aria-hidden="true"></b>
+ <a href="#inicio" data-s="inicio" aria-label="Início"><span>Início</span></a>
+ <a href="#quem" data-s="quem" aria-label="Quem somos"><span>Quem somos</span></a>
+ <a href="#mapa-sec" data-s="mapa-sec" aria-label="Mapa"><span>Mapa</span></a>
+ <a href="#contato" data-s="contato" aria-label="Contato"><span>Contato</span></a>
+</div>
+
+<div class="ov" id="mduv" hidden><form class="box" id="fduv"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3>Dúvidas / sugestão</h3><p class="sub">Sua mensagem chega direto à equipe do IFMAP.</p>
+ <label>Seu nome (opcional)<input name="nome" maxlength="100" autocomplete="name"></label>
+ <label>Seu e-mail<input name="email" type="email" maxlength="150" autocomplete="email" required></label>
+ <label>Assunto<select name="tipo"><option>Dúvida</option><option>Sugestão</option><option>Adicionar ponto</option></select></label>
+ <div id="extra" hidden><div class="grid"><label>Andar do ponto<select name="andar"></select></label><button class="btn tg" id="dpos" type="button" style="align-self:end;justify-content:center">📍 Usar onde estou</button></div><p class="m" id="dposm"></p></div>
+ <label>Mensagem<textarea name="texto" maxlength="2000" rows="4" required></textarea></label>
+ <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+ <button class="btn" type="submit" style="justify-content:center">Enviar</button><p class="m" id="dmsg" role="status"></p></form></div>
+
+<div class="ov" id="mqr" hidden><div class="box"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3>Escanear QR Code</h3><video id="qv" playsinline muted></video><p class="m" id="qmsg" role="status"></p></div></div>
+
+<div class="ov" id="mlogin" hidden><form class="box" id="flogin"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3>Entrar na administração</h3><p class="sub">Acesso para administradores e membros ajudantes.</p>
+ <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+ <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+ <button class="btn" type="submit" style="justify-content:center">Entrar</button><p class="m" id="lmsg" role="status"></p></form></div>
+
+<div class="pn" id="madm" role="dialog" aria-modal="true" aria-label="Painel da administração" hidden>
+ <div class="glow" aria-hidden="true"></div>
+ <aside class="pn-side">
+  <div class="pn-brand"><strong>IF<i>MAP</i></strong><small>Painel da administração</small></div>
+  <div class="pn-tabs" id="ptabs" role="tablist"></div>
+  <div class="pn-foot"><span class="pn-who" id="quem2"></span><button class="pn-bt g" id="pver" type="button">Ver o site</button><button class="pn-bt" id="sair" type="button">Sair</button></div>
+ </aside>
+ <div class="pn-content" id="pcont">
+  <div class="pn-ph"><h2 id="ptit"></h2><p id="psub"></p></div>
+  <div class="pn-main">
+   <p class="m" id="pavis" role="alert"></p>
+   <section class="pn-sec" data-t="inicio">
+    <div class="hello"><div><h3 id="ola"></h3><p>O que vamos ver hoje?</p></div><div class="clock"><b id="hora"></b><span id="data"></span></div></div>
+    <h4>Resumo rápido</h4><div class="pn-stats" id="pstats"></div>
+    <div class="g2"><div><h4>Informações importantes</h4><div class="pn-card" id="pinfo"></div><h4>Equipe do IFMAP</h4><div class="pn-card" id="pequipe"></div></div>
+     <div><h4>Calendário e compromissos</h4><div class="pn-card" id="pcal"></div></div></div>
+    <h4>Ir para</h4><div class="tiles" id="ptiles"></div>
+   </section>
+   <section class="pn-sec" data-t="mapa" hidden>
+    <div class="floors" id="mandares"></div>
+    <p class="m" id="mmsg" role="status"></p>
+    <div id="amap" class="amapa"></div>
+   </section>
+   <section class="pn-sec" data-t="pontos" hidden>
+    <form id="fponto" class="pn-card grid">
+     <h4 class="f" id="ftit">Novo ponto</h4>
+     <label class="f">Nome do ponto<input name="nome" maxlength="120" required></label>
+     <label>Tipo<select name="grupo"></select></label>
+     <label>Andar<select name="andar"></select></label>
+     <label>Ícone<select name="icone"></select></label>
+     <label>Descrição (opcional)<input name="descricao" maxlength="300"></label>
+     <label>Latitude<input name="lat" type="number" step="any" required></label>
+     <label>Longitude<input name="lng" type="number" step="any" required></label>
+     <label class="f">Foto do local (street view). Aceita foto comum ou panorâmica 360°<input name="foto" type="file" accept="image/*"></label>
+     <label class="f" id="tirar" hidden><span><input name="semfoto" type="checkbox"> Remover a foto atual</span></label>
+     <div class="row f"><button class="btn t" id="pmapa" type="button">Escolher no mapa</button><button class="btn t" id="ppos" type="button">Usar minha posição</button><button class="btn" type="submit" id="psalvar">Adicionar ponto</button><button class="btn t" id="pcancel" type="button" hidden>Cancelar edição</button></div>
+     <p class="m f" id="pmsg" role="status"></p>
+    </form>
+    <div class="pn-card"><div class="bar"><h4>Pontos cadastrados</h4><input id="pbusca" type="search" placeholder="Buscar…" aria-label="Buscar ponto"><select id="pfa" aria-label="Filtrar por andar"></select><button class="sm v" id="pimp" type="button">Imprimir os QR Codes</button></div><div id="lpts"></div></div>
+   </section>
+   <section class="pn-sec" data-t="rotas" hidden>
+    <form id="frota" class="pn-card grid">
+     <h4 class="f" id="rtit">Nova rota</h4>
+     <label>Nome da rota<input name="nome" maxlength="120" required placeholder="Ex.: Entrada Principal → Biblioteca"></label>
+     <label>Descrição (opcional)<input name="descricao" maxlength="300"></label>
+     <p class="m f">Toque nos pontos e no chão do mapa, na ordem do caminho (siga os corredores). Para subir de andar, toque na escada, troque o andar e continue.</p>
+     <div class="floors f" id="randares"></div>
+     <div id="rmap" class="amapa f"></div>
+     <div class="f" id="rparadas"></div>
+     <div class="row f"><button class="btn t" id="rdesf" type="button">Desfazer último</button><button class="btn t" id="rnova" type="button">Limpar</button><button class="btn" type="submit">Salvar rota</button></div>
+     <p class="m f" id="romsg" role="status"></p>
+    </form>
+    <div class="pn-card"><h4>Rotas cadastradas</h4><div id="lrotas"></div></div>
+   </section>
+   <section class="pn-sec" data-t="msgs" hidden>
+    <div class="bar"><select id="fst" aria-label="Situação"><option value="">Todas</option><option value="n">Novas</option><option value="r">Respondidas</option></select><select id="ftp" aria-label="Assunto"><option value="">Todos os assuntos</option><option>Dúvida</option><option>Sugestão</option><option>Adicionar ponto</option></select><input id="fbu" type="search" placeholder="Buscar…" aria-label="Buscar"><button class="sm" id="csv" type="button">Baixar planilha (.csv)</button></div>
+    <div id="lmsgs" class="pn-sec"></div>
+   </section>
+   <section class="pn-sec" data-t="equipe" hidden>
+    <div class="pn-card" id="leq"></div>
+    <form class="pn-card grid" id="fmembro">
+     <h4 class="f">Cadastrar nova pessoa</h4>
+     <label>Nome<input name="nome" maxlength="80" required></label>
+     <label>E-mail<input name="email" type="email" maxlength="150" required autocomplete="off"></label>
+     <label>Senha inicial (anote e envie para a pessoa)<input name="senha" minlength="8" required autocomplete="off"></label>
+     <label>Cargo<select name="papel"><option value="membro">Membro (tudo, menos gerenciar membros)</option><option value="admin">Administrador (acesso a tudo)</option></select></label>
+     <div class="row f"><button class="btn" type="submit">Cadastrar</button></div>
+     <p class="m f" id="emsg" role="status"></p>
+    </form>
+   </section>
+   <section class="pn-sec" data-t="conta" hidden>
+    <form class="pn-card grid" id="fconta"><label class="f">Nova senha (mínimo de 8 caracteres)<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label><div class="row f"><button class="btn" type="submit">Trocar senha</button></div><p class="m f" id="cmsg" role="status"></p></form>
+   </section>
+  </div>
+ </div>
+</div>
+
+<div class="ov" id="msv" hidden style="z-index:2100"><div class="box wide"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3 id="svt"></h3><p class="sub" id="svs"></p><div id="svimg"></div>
+ <div class="row"><button class="btn t" id="svant" type="button">‹ Anterior</button><button class="btn" id="svprox" type="button">Próximo ›</button><a class="btn tg" id="svg" target="_blank" rel="noopener">Abrir no Google Street View ↗</a></div></div></div>
+
+<div class="ov" id="mcode" hidden style="z-index:2100"><div class="box"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3>QR Code do ponto</h3>
+ <label>Endereço do site publicado (começa com https://)<input id="surl" type="url" placeholder="https://seu-usuario.github.io/ifmap/"></label>
+ <canvas id="codec" width="600" height="760"></canvas>
+ <p class="m" id="codem" role="status"></p>
+ <div class="row"><button class="btn" id="cbaixar" type="button">Baixar PNG</button><button class="btn t" id="ccopiar" type="button">Copiar link</button></div></div></div>
+<div id="print"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ===== Configuração ===== */
+const SUPABASE_URL='https://moyblcmslibplzshsdyt.supabase.co';
+const SUPABASE_KEY='sb_publishable_1JEcB_4C-EtBFkJFG1bAzQ_EiH01Pke';  /* nunca use a service_role */
+const SITE_URL='';  /* endereço publicado do site (usado nos QR Codes). Ex.: 'https://usuario.github.io/ifmap/' */
+const sb=(window.supabase&&!SUPABASE_URL.includes('COLE_AQUI'))?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+
+/* ===== Tema claro/escuro ===== */
+$('tema').onclick=()=>{const t=document.documentElement.getAttribute('data-tema')=='escuro'?'claro':'escuro';
+ document.documentElement.setAttribute('data-tema',t);try{localStorage.setItem('tema',t)}catch(e){}};
+
+/* ===== Título digitando ===== */
+(async()=>{const a=$('t1'),b=$('t2'),A='Encontre seu',B='caminho no campus.';
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){a.textContent=A;b.textContent=B;return}
+ a.classList.add('cur');for(const c of A){a.textContent+=c;await sl(75)}
+ a.classList.remove('cur');b.classList.add('cur');await sl(200);for(const c of B){b.textContent+=c;await sl(75)}})();
+
+/* ===== Andares, tipos e ícones ===== */
+const ANDARES=[['terreo','Térreo'],['a1','1º andar'],['uag1','1º andar UAG'],['uag2','2º andar UAG'],['uag3','3º andar UAG']];
+const NA=Object.fromEntries(ANDARES);
+const GRUPOS={esporte:['Esporte e lazer','#1f8a4c'],acesso:['Entradas','#c8102e'],setor:['Setores','#2563eb'],conv:['Convivência','#d97706']};
+const ICONES=[['🏟️','Ginásio'],['🏀','Quadra'],['🏊','Piscina'],['⚽','Campo'],['🚪','Entrada'],['📚','Biblioteca'],['🏛️','Administração'],['🏢','Bloco / setor'],['🎓','Sala de aula'],['🔬','Laboratório'],['💻','Informática'],['🍽️','Lanchonete / refeitório'],['🚻','Banheiro'],['🪜','Escada'],['🛗','Elevador'],['🖨️','Xerox'],['🅿️','Estacionamento'],['🌳','Convivência'],['🩺','Saúde'],['🚩','Bandeiras'],['❤️','Marco'],['📍','Outro']];
+
+/* ===== Pontos iniciais (depois do setup, valem os do banco) ===== */
+const BASE=[
+["ginasio-1", "Ginásio 1", "esporte", -7.135183954439062, -34.872391849048604, "terreo", "🏟️"],
+["ginasio-2", "Ginásio 2", "esporte", -7.1349705977350455, -34.87293668776541, "terreo", "🏀"],
+["piscina", "Piscina", "esporte", -7.1350780577667265, -34.872655095599356, "terreo", "🏊"],
+["coord-ed-fisica", "Coordenação de Educação Física", "setor", -7.134913311918914, -34.87278653249043, "terreo", "🏋️"],
+["ccpas", "CCPAS", "setor", -7.1354431822162585, -34.872514503457, "terreo", "🏢"],
+["coracao-if", "Coração IF", "conv", -7.134862750602213, -34.87369356710683, "terreo", "❤️"],
+["bandeiras", "Bandeiras", "conv", -7.134760931735526, -34.87366565920331, "terreo", "🚩"],
+["entrada-principal", "Entrada Principal", "acesso", -7.135034028864779, -34.87373994402916, "terreo", "🚪"],
+["entrada-estacionamento", "Entrada Estacionamento", "acesso", -7.134669150800948, -34.87336520926868, "terreo", "🅿️"],
+["entrada-alunos-sicob", "Entrada Alunos (SICOB)", "acesso", -7.134728522136413, -34.87307230613958, "terreo", "🎓"],
+["entrada-biblioteca", "Entrada Biblioteca", "acesso", -7.135144297391026, -34.87405124780433, "terreo", "📚"],
+["dg", "DG", "setor", -7.135051393202711, -34.87409363120443, "terreo", "🏛️"],
+["escada-salas", "Escada das salas (piso 1)", "conv", -7.13524617564526, -34.87308480895543, "terreo", "🪜"],
+["xerox", "Xerox", "setor", -7.135339899668738, -34.87308644531072, "terreo", "🖨️"],
+["patio", "Pátio", "conv", -7.135190108452661, -34.873432803149704, "terreo", "🌳"],
+["praca", "Praça", "conv", -7.13545634564149, -34.873737669601525, "terreo", "🌳"],
+["uag", "UAG", "setor", -7.135534845139786, -34.87363085336708, "terreo", "🏢"],
+["entrada-alunos-2", "2ª Entrada Alunos (atrás)", "acesso", -7.1358735492273, -34.87477958936384, "terreo", "🚪"],
+["entrada-estacionamento-2", "2ª Entrada Estacionamento", "acesso", -7.135909276110517, -34.874765178543484, "terreo", "🅿️"],
+["campo", "Campo", "esporte", -7.1362248569381235, -34.872822618037056, "terreo", "⚽"],
+["entrada-campo", "Entrada do Campo (principal)", "acesso", -7.13601531023313, -34.87323341485702, "terreo", "🚪"],
+["entrada-campo-2", "2ª Entrada do Campo", "acesso", -7.1355920574853835, -34.87242659949759, "terreo", "🚪"],
+["quadra-areia", "Quadra de Areia", "esporte", -7.13569969069515, -34.87270252522779, "terreo", "🏐"],
+["bloco-im", "Bloco de IM", "setor", -7.1368208333120355, -34.87327092746262, "terreo", "🔧"]
+];
+
+const ponto=a=>({id:a[0],nome:a[1],grupo:a[2],lat:a[3],lng:a[4],andar:a[5],icone:a[6],descricao:'',foto_url:''});
+let LOCAIS=BASE.map(ponto),ROTAS=[],bancoTemPontos=false,semSetup=false;
+const achar=id=>LOCAIS.find(l=>l.id==id);
+const cor=l=>(GRUPOS[l.grupo]||GRUPOS.setor)[1];
+const fotoOk=u=>/^https:\/\//.test(u||'');
+
+/* ===== Mapas (somente satélite) ===== */
+function novoMapa(id){const m=L.map(id,{maxZoom:21});
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'Imagens © Esri, Maxar, Earthstar Geographics'}).addTo(m);
+ m.fitBounds(L.latLngBounds(LOCAIS.map(l=>[l.lat,l.lng])),{padding:[30,30]});return m}
+const map=novoMapa('mapa');
+const bounds0=L.latLngBounds(LOCAIS.map(l=>[l.lat,l.lng]));
+const mkIcon=l=>L.divIcon({className:'',html:`<div class="pin" style="background:${cor(l)}">${esc(l.icone)}</div>`,iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-16]});
+function botao(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b}
+function popup(html,botoes){const d=document.createElement('div');d.className='pop';d.innerHTML=html;botoes.forEach(([t,f])=>d.appendChild(botao(t,f)));return d}
+
+let marc={},andar='terreo';const ativos=new Set(Object.keys(GRUPOS));
+function aplicar(){
+ Object.values(marc).forEach(m=>m.remove());marc={};
+ const q=$('busca').value.trim().toLowerCase();let h='';
+ LOCAIS.forEach(l=>{
+  marc[l.id]=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b><span>${(GRUPOS[l.grupo]||GRUPOS.setor)[0]} · ${NA[l.andar]||''}</span>${l.descricao?`<span>${esc(l.descricao)}</span>`:''}`,
+   [['🧭 Ir até aqui',()=>{$('para').value=l.id;map.closePopup();$('chegar').scrollIntoView({behavior:'smooth'});tracar()}],['👣 Ver o local',()=>passeio([l])]]));
+  if(l.andar==andar&&ativos.has(l.grupo)&&l.nome.toLowerCase().includes(q)){marc[l.id].addTo(map);h+=`<button type="button" data-id="${esc(l.id)}"><span class="ic">${esc(l.icone)}</span>${esc(l.nome)}</button>`}});
+ $('lista').innerHTML=h||`<p class="vazio">Nenhum ponto${q?' encontrado':' cadastrado neste andar ainda'}.</p>`;
+ $('nloc').textContent=LOCAIS.length;
+}
+const chipsAndar=a=>ANDARES.map(([k,n])=>`<button class="chip${k==a?' on':''}" type="button" data-a="${k}">${n}</button>`).join('');
+function setAndar(a){andar=a;$('andares').innerHTML=chipsAndar(a);aplicar();desenharRota()}
+$('andares').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAndar(b.dataset.a)};
+$('chips').innerHTML=Object.entries(GRUPOS).map(([k,[n,c]])=>`<button class="chip" type="button" data-g="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const k=b.dataset.g;
+ ativos.has(k)?ativos.delete(k):ativos.add(k);b.classList.toggle('off',!ativos.has(k));aplicar()};
+$('busca').oninput=aplicar;
+function ir(id){const l=achar(id);if(!l)return;
+ if(l.andar!=andar)setAndar(l.andar);
+ if(!map.hasLayer(marc[id]))marc[id].addTo(map);
+ map.flyTo([l.lat,l.lng],19,{duration:.8});marc[id].openPopup()}
+$('lista').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;
+ if(innerWidth<960)$('mapa').scrollIntoView({behavior:'smooth',block:'center'});ir(b.dataset.id)};
+
+/* ===== Navegação: o caminho é calculado sobre os trechos das rotas cadastradas ===== */
+function metros(a,b){const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371000}
+const noDe=p=>{const l=p.ponto&&achar(p.ponto);return l?{lat:l.lat,lng:l.lng,andar:l.andar,ponto:l.id}:{lat:p.lat,lng:p.lng,andar:p.andar}};
+function grafo(){const N=[],V=[];
+ const indice=p=>{const n=noDe(p);
+  let i=N.findIndex(m=>n.ponto&&m.ponto==n.ponto);
+  if(i<0)i=N.findIndex(m=>m.andar==n.andar&&metros(m,n)<4&&!(m.ponto&&n.ponto));
+  if(i<0){N.push(n);V.push(new Map());return N.length-1}
+  if(n.ponto&&!N[i].ponto)N[i]=n;return i};
+ ROTAS.forEach(r=>{let a=null;(r.paradas||[]).forEach(p=>{const b=indice(p);
+  if(a!==null&&a!==b){const d=metros(N[a],N[b])+(N[a].andar!=N[b].andar?10:0);V[a].set(b,d);V[b].set(a,d)}a=b})});
+ return{N,V}}
+/* liga um local fora das rotas ao nó mais próximo do mesmo andar */
+function entrada(G,p,max){let i=p.ponto?G.N.findIndex(n=>n.ponto==p.ponto):-1;if(i>=0)return i;
+ let m=max;G.N.forEach((n,k)=>{if(n.andar==p.andar){const d=metros(n,p);if(d<=m){m=d;i=k}}});return i}
+function caminho(origem,destino){const G=grafo(),a=entrada(G,origem,origem.gps?60:15),b=entrada(G,destino,15);if(a<0||b<0)return null;
+ const D=G.N.map(()=>Infinity),ant=[],visto=new Set();D[a]=0;
+ for(;;){let u=-1;D.forEach((d,i)=>{if(!visto.has(i)&&d<Infinity&&(u<0||d<D[u]))u=i});if(u<0||u==b)break;visto.add(u);
+  G.V[u].forEach((w,v)=>{if(D[u]+w<D[v]){D[v]=D[u]+w;ant[v]=u}})}
+ if(D[b]==Infinity)return null;const c=[];for(let i=b;i!==undefined;i=ant[i]){c.unshift(G.N[i]);if(i==a)break}
+ if(c[0].ponto!==origem.ponto||!origem.ponto)c.unshift(origem);
+ if(c[c.length-1].ponto!==destino.ponto)c.push(destino);
+ return c}
+let rotaAtual=null,camadas=[];
+function desenharRota(){camadas.forEach(c=>c.remove());camadas=[];if(!rotaAtual)return;
+ for(let i=1;i<rotaAtual.length;i++){const a=rotaAtual[i-1],b=rotaAtual[i],aqui=a.andar==andar||b.andar==andar;
+  camadas.push(L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color:aqui?'#38bdf8':'#fff',weight:aqui?6:3,opacity:aqui?.95:.45,dashArray:aqui?null:'6 8',interactive:false}).addTo(map))}}
+const rumo=(a,b)=>['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'][Math.round(Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*4/Math.PI+8)%8];
+function mostrarRota(c){rotaAtual=c;
+ let total=0,trecho=0,ini=c[0];const P=[];
+ for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],d=metros(a,b);total+=d;trecho+=d;const muda=a.andar!=b.andar,l=b.ponto&&achar(b.ponto);
+  if(muda||l||i==c.length-1){P.push(`Siga cerca de ${Math.max(1,Math.round(trecho))} m a ${rumo(ini,b)}${l?` até ${esc(l.nome)}`:''}${muda?` e vá para: <b>${NA[b.andar]}</b>`:''}.`);trecho=0;ini=b}}
+ $('passos').innerHTML=P.join('')?P.map(p=>`<li>${p}</li>`).join(''):'';
+ $('rmsg').textContent=`Distância: cerca de ${Math.round(total)} m · ${Math.max(1,Math.round(total/72))} min a pé.`;
+ $('passeio').hidden=!c.some(n=>n.ponto);
+ if(c[0].andar!=andar)setAndar(c[0].andar);else desenharRota();
+ map.fitBounds(L.latLngBounds(c.map(n=>[n.lat,n.lng])),{padding:[40,40],maxZoom:19})}
+function limparRota(){rotaAtual=null;desenharRota();$('passos').innerHTML='';$('rmsg').textContent='';$('passeio').hidden=true;$('prontas').value=''}
+function tracar(){const d=$('de').value,p=achar($('para').value);limparRota();
+ if(!p){$('rmsg').textContent='Escolha o destino.';return}
+ let o;
+ if(d){const l=achar(d);o=l&&{lat:l.lat,lng:l.lng,andar:l.andar,ponto:l.id}}
+ else if(qrPonto){const l=achar(qrPonto);o=l&&{lat:l.lat,lng:l.lng,andar:l.andar,ponto:l.id}}
+ else if(eu){const g=eu.getLatLng();o={lat:g.lat,lng:g.lng,andar:'terreo',gps:true}}
+ if(!o){$('rmsg').textContent='Não sei onde você está. Escaneie um QR Code, ative o GPS ou escolha a origem.';return}
+ if(o.ponto==p.id){$('rmsg').textContent='Você já está no destino.';return}
+ const c=caminho(o,{lat:p.lat,lng:p.lng,andar:p.andar,ponto:p.id});
+ if(!c){$('rmsg').textContent=`Ainda não há caminho cadastrado entre esses locais. ${p.nome} fica a cerca de ${Math.round(metros(o,p))} m em linha reta, a ${rumo(o,p)} (${NA[p.andar]}).`;ir(p.id);return}
+ mostrarRota(c)}
+$('tracar').onclick=tracar;$('limpar').onclick=limparRota;
+$('prontas').onchange=()=>{const v=$('prontas').value,r=ROTAS.find(x=>String(x.id)==v);limparRota();if(!r)return;$('prontas').value=v;mostrarRota(r.paradas.map(noDe))};
+$('passeio').onclick=()=>passeio(rotaAtual.filter(n=>n.ponto).map(n=>achar(n.ponto)),true);
+function opcoes(){const de=$('de').value,pa=$('para').value;
+ const o=[...LOCAIS].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(l=>`<option value="${esc(l.id)}">${esc(l.nome)} (${NA[l.andar]||''})</option>`).join('');
+ $('de').innerHTML='<option value="">📍 Onde estou agora</option>'+o;$('para').innerHTML='<option value="">Escolha o destino…</option>'+o;
+ $('de').value=de;$('para').value=pa;
+ $('prontas').innerHTML=`<option value="">${ROTAS.length?'Escolha…':'Nenhuma rota cadastrada ainda'}</option>`+ROTAS.map(r=>`<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')}
+
+/* ===== Street view: fotos por ponto ou passo a passo pela rota ===== */
+let sv=[],svi=0,visor=null;
+function carregarExterno(js,css){return new Promise(ok=>{if(css){const l=document.createElement('link');l.rel='stylesheet';l.href=css;document.head.appendChild(l)}
+ const s=document.createElement('script');s.src=js;s.onload=()=>ok(true);s.onerror=()=>ok(false);document.head.appendChild(s)})}
+function passeio(lista,rota){sv=lista.filter(Boolean);if(!sv.length)return;svi=0;$('msv').hidden=false;$('svant').hidden=$('svprox').hidden=!(rota&&sv.length>1);quadro()}
+function fecharSV(){if(visor){visor.destroy();visor=null}$('svimg').innerHTML='';$('msv').hidden=true}
+function quadro(){const l=sv[svi],p=sv[svi+1],box=$('svimg');if(visor){visor.destroy();visor=null}
+ $('svt').textContent=`${l.icone} ${l.nome}`;
+ $('svs').textContent=(sv.length>1?`Parada ${svi+1} de ${sv.length} · `:'')+(NA[l.andar]||'')+(p?` · Próximo: ${p.nome}, cerca de ${Math.round(metros(l,p))} m a ${rumo(l,p)}`:sv.length>1?' · Você chegou!':'');
+ $('svant').disabled=!svi;$('svprox').disabled=!p;
+ $('svg').href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${l.lat},${l.lng}`;
+ if(!fotoOk(l.foto_url)){box.innerHTML='<p style="padding:20px">Este ponto ainda não tem foto.</p>';return}
+ box.innerHTML=`<img alt="Foto de ${esc(l.nome)}" src="${esc(l.foto_url)}">`;
+ const img=box.firstChild,vez=svi;
+ img.onload=async()=>{const r=img.naturalWidth/img.naturalHeight;if(r<1.95||r>2.05)return;
+  if(!window.pannellum&&!await carregarExterno('https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js','https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css'))return;
+  if(vez!=svi||sv[svi]!==l||$('msv').hidden||!img.isConnected)return;
+  box.innerHTML='<div style="width:100%;height:100%"></div>';visor=pannellum.viewer(box.firstChild,{type:'equirectangular',panorama:l.foto_url,autoLoad:true})}}
+$('svant').onclick=()=>{svi--;quadro()};$('svprox').onclick=()=>{svi++;quadro()};
+
+/* ===== Localização atual (bolinha azul): pede o GPS ao abrir o site ===== */
+let eu,qrPos=null;
+function pontoEu(ll,txt){if(eu)eu.setLatLng(ll);else eu=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="eu"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:1000,interactive:false}).addTo(map);$('msg').textContent=txt}
+map.on('locationfound',e=>{if(qrPos)return;const dentro=bounds0.pad(1).contains(e.latlng),primeira=!eu;
+ pontoEu(e.latlng,`Você está aqui (precisão de cerca de ${Math.round(e.accuracy)} m).`+(dentro?'':' Você parece estar fora do campus.'));
+ if(primeira&&dentro)map.flyTo(e.latlng,19,{duration:.8})});
+map.on('locationerror',()=>{if(!eu)$('msg').textContent='Não foi possível obter sua localização. Permita o acesso ao GPS ou escaneie um QR Code.'});
+function gps(){qrPos=null;$('msg').textContent='Buscando sinal de GPS…';map.stopLocate();map.locate({watch:true,enableHighAccuracy:true})}
+$('gps').onclick=()=>{const t=eu&&eu.getLatLng();gps();if(t)map.flyTo(t,19)};
+
+/* ===== QR Code: cada ponto tem o seu; ao escanear, mostra "você está aqui" ===== */
+let stream,rodando=false,qrPonto=null,sessao=0;
+function aqui(id){const l=achar(id);if(!l)return;
+ qrPonto=id;qrPos=L.latLng(l.lat,l.lng);map.stopLocate();pontoEu(qrPos,`Você está aqui: ${l.icone} ${l.nome} (via QR Code).`);ir(id);
+ $('aquit').textContent=`📍 Você está aqui: ${l.nome} · ${NA[l.andar]}`;$('aqui').hidden=false;$('de').value='';
+ $('mapa-sec').scrollIntoView({behavior:'smooth'})}
+$('aquir').onclick=()=>{$('de').value='';$('chegar').scrollIntoView({behavior:'smooth'});$('para').focus({preventScroll:true})};
+$('aquiv').onclick=()=>passeio([achar(qrPonto)]);
+const idDe=t=>{try{const u=new URL(t);return u.searchParams.get('local')||u.hash.slice(1)}catch(e){return t.trim()}};
+function lerQR(t){const id=idDe(t);if(!achar(id)){$('qmsg').textContent='Este QR Code não é de um local do IFMAP.';return false}fecharQR();aqui(id);return true}
+function fecharQR(){rodando=false;sessao++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('mqr').hidden=true}
+async function abrirQR(){
+ const minha=++sessao;$('mqr').hidden=false;$('qmsg').textContent='Aponte a câmera para o QR Code do campus.';
+ let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('qmsg').textContent='Não foi possível acessar a câmera. Permita o acesso, ou use o aplicativo de câmera do celular para ler o QR Code.';return}
+ if(minha!=sessao){s.getTracks().forEach(t=>t.stop());return}
+ stream=s;const v=$('qv');v.srcObject=s;try{await v.play()}catch(e){}rodando=true;
+ let det=null;try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+ if(!det&&!window.jsQR)await carregarExterno('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+ if(!det&&!window.jsQR){$('qmsg').textContent='Não foi possível carregar o leitor de QR Code. Verifique a internet.';return}
+ const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+ (async function loop(){if(!rodando||minha!=sessao)return;let t=null;
+  try{if(det){const r=await det.detect(v);t=r[0]&&r[0].rawValue}
+   else if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height);t=r&&r.data}}catch(e){}
+  if(t&&lerQR(t))return;setTimeout(loop,250)})();
+}
+$('qr').onclick=$('qr2').onclick=abrirQR;
+$('gps').addEventListener('click',()=>{qrPonto=null;$('aqui').hidden=true});
+/* Link do QR: .../index.html?local=entrada-biblioteca */
+function deepLink(){const id=new URLSearchParams(location.search).get('local')||location.hash.slice(1);if(id&&achar(id))aqui(id)}
+addEventListener('hashchange',deepLink);
+
+/* ===== Baixar o mapa (PNG de cada andar) ===== */
+$('dlm').innerHTML='<p>Baixar o mapa de:</p>'+ANDARES.map(([k,n])=>`<button type="button" data-a="${k}">${n} (imagem PNG)</button>`).join('');
+$('dlb').onclick=e=>{e.stopPropagation();const o=$('dlm').hidden;$('dlm').hidden=!o;$('dlb').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!e.target.closest('.dl')){$('dlm').hidden=true;$('dlb').setAttribute('aria-expanded',false)}});
+$('dlm').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;$('dlm').hidden=true;baixar(b.dataset.a)};
+function baixar(a){
+ const P0=LOCAIS.filter(l=>l.andar==a);
+ if(!P0.length){$('msg').textContent=`Ainda não há pontos cadastrados em "${NA[a]}" para baixar.`;return}
+ const W=1400,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#c8102e');g.addColorStop(1,'#1f8a4c');x.fillStyle=g;x.fillRect(0,0,W,90);
+ x.fillStyle='#fff';x.font='900 40px Arial';x.fillText('IFMAP · '+NA[a],30,58);x.font='16px Arial';x.textAlign='right';x.fillText('IFPB · Campus João Pessoa',W-30,56);x.textAlign='left';
+ const B=L.latLngBounds(LOCAIS.map(l=>[l.lat,l.lng])),mx=60,my=130,mw=900,mh=H-my-50,k=Math.cos(B.getCenter().lat*Math.PI/180);
+ const dw=(B.getEast()-B.getWest())*k||1e-6,dh=(B.getNorth()-B.getSouth())||1e-6,s=Math.min(mw/dw,mh/dh),ox=mx+(mw-dw*s)/2,oy=my+(mh-dh*s)/2;
+ x.fillStyle='#f3f1ee';x.fillRect(mx-20,my-20,mw+40,mh+40);
+ P0.forEach((l,i)=>{const px=ox+(l.lng-B.getWest())*k*s,py=oy+(B.getNorth()-l.lat)*s;
+  x.beginPath();x.arc(px,py,17,0,7);x.fillStyle=cor(l);x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+  x.fillStyle='#fff';x.font='700 16px Arial';x.textAlign='center';x.fillText(i+1,px,py+6)});
+ x.textAlign='left';x.fillStyle='#111';x.font='700 22px Arial';x.fillText('Legenda',1010,150);x.font='16px Arial';
+ const pas=Math.min(30,(H-230)/P0.length);P0.forEach((l,i)=>x.fillText(`${i+1}. ${l.icone} ${l.nome}`,1010,188+i*pas));
+ x.fillStyle='#666';x.font='14px Arial';x.fillText('Norte ↑ · mapa esquemático (sem escala)',mx-20,H-20);
+ c.toBlob(b=>{const u=URL.createObjectURL(b),el=document.createElement('a');el.href=u;el.download='ifmap-'+a+'.png';el.click();setTimeout(()=>URL.revokeObjectURL(u),2000)});
+}
+
+/* ===== Banco de dados: pontos e rotas ===== */
+async function carregar(){
+ if(sb)try{const[r,t]=await Promise.all([sb.from('locais').select('*'),sb.from('rotas').select('*').order('nome')]);
+  if(!r.error&&r.data){bancoTemPontos=r.data.length>0;LOCAIS=bancoTemPontos?r.data:BASE.map(ponto)}
+  semSetup=!!t.error;ROTAS=t.error?[]:t.data||[]}catch(e){}
+ aplicar();opcoes()}
+
+/* ===== Janelas ===== */
+const fechar=o=>o.id=='mqr'?fecharQR():o.id=='msv'?fecharSV():o.hidden=true;
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target==o||e.target.closest('[data-x]'))fechar(o)}));
+addEventListener('keydown',e=>{if(e.key!='Escape')return;const o=document.querySelectorAll('.ov:not([hidden])');if(o.length)o.forEach(fechar);else if(!$('madm').hidden)$('pver').click()});
+
+/* ===== Menu: destaca a seção atual ===== */
+const links=[...document.querySelectorAll('nav a:not(.btn),.mnav a')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+ if(e.isIntersecting)links.forEach(a=>a.classList.toggle('act',a.getAttribute('href')=='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+['inicio','quem','mapa-sec'].forEach(id=>io.observe($(id)));
+
+
+
+/* ===== Guia lateral ===== */
+(()=>{const g=$('gd'),ps=[...g.querySelectorAll('a')],ids=ps.map(a=>a.dataset.s),n=ids.length;
+ function up(){const y=scrollY+innerHeight*.35;let at=0;
+  ids.forEach((id,i)=>{const e=$(id);if(e&&e.getBoundingClientRect().top+scrollY<=y)at=i});
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)at=n-1;
+  ps.forEach((a,i)=>{a.classList.toggle('on',i==at);a.classList.toggle('pass',i<at)});g.style.setProperty('--p',at/(n-1))}
+ addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up()})();
+
+/* ===== Dúvidas / sugestão / adicionar ponto ===== */
+let dpos=null;
+const fd=$('fduv').elements;
+fd.andar.innerHTML=ANDARES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+const tipoMsg=()=>{const a=fd.tipo.value=='Adicionar ponto';$('extra').hidden=!a;fd.texto.placeholder=a?'Qual é o nome do local e onde ele fica?':''};
+fd.tipo.onchange=tipoMsg;
+$('dpos').onclick=()=>{$('dposm').textContent='Buscando localização…';
+ if(!navigator.geolocation){$('dposm').textContent='Este aparelho não informa localização.';return}
+ navigator.geolocation.getCurrentPosition(p=>{dpos={lat:p.coords.latitude,lng:p.coords.longitude};$('dposm').textContent=`Localização anexada (precisão de cerca de ${Math.round(p.coords.accuracy)} m).`},
+  ()=>{$('dposm').textContent='Não foi possível obter a localização. Descreva o local na mensagem.'},{enableHighAccuracy:true,timeout:10000})};
+const abrirDuv=()=>{$('dmsg').textContent='';tipoMsg();$('mduv').hidden=false};
+$('duvb').onclick=$('duvf').onclick=abrirDuv;
+$('fduv').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,m=$('dmsg'),b=e.target.querySelector('[type=submit]');
+ if(f.site.value)return;
+ if(!sb){m.textContent='O envio ainda não foi configurado neste site.';return}
+ b.disabled=true;m.textContent='Enviando…';
+ const d={nome:f.nome.value.trim()||'Anônimo',email:f.email.value.trim(),tipo:f.tipo.value,texto:f.texto.value.trim()};
+ if(d.tipo=='Adicionar ponto'){d.andar=f.andar.value;if(dpos){d.lat=dpos.lat;d.lng=dpos.lng}}
+ try{const r=await sb.from('mensagens').insert(d);
+  if(r.error){m.textContent='Não foi possível enviar. Tente de novo mais tarde.';return}
+  e.target.reset();dpos=null;$('dposm').textContent='';tipoMsg();m.textContent='✓ Mensagem enviada! Obrigado por ajudar o IFMAP.'}
+ catch(err){m.textContent='Sem conexão. Tente de novo.'}finally{b.disabled=false}};
+
+setAndar('terreo');opcoes();gps();
+</script>
+<script>
+/* ===== Administração ===== */
+let eq=null,MSGS=[],EQUIPE=[],COMPS=[],aba='inicio',editando=null,paradas=[],rotaEd=null,escolhendo=false;
+const adm=()=>eq&&eq.papel=='admin';
+const cargo=p=>p=='admin'?'Administrador':'Membro';
+const TZ='America/Fortaleza';
+const rotuloAdm=()=>$('admb').querySelector('span').textContent=eq?'Painel':'Entrar';
+async function checar(){if(!sb)return null;
+ const{data:{session}}=await sb.auth.getSession();if(!session){eq=null;rotuloAdm();return null}
+ const r=await sb.from('equipe').select('email,nome,papel').eq('email',(session.user.email||'').toLowerCase()).maybeSingle();
+ eq=r.data||null;if(!eq)await sb.auth.signOut();rotuloAdm();return eq}
+$('admb').onclick=()=>{if(eq)abrirPainel();else{$('lmsg').textContent=sb?'':'O banco de dados ainda não foi configurado neste site (veja SUPABASE_URL no código).';$('mlogin').hidden=false}};
+$('flogin').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,m=$('lmsg'),b=e.target.querySelector('[type=submit]');
+ if(!sb){m.textContent='O banco de dados ainda não foi configurado neste site.';return}
+ b.disabled=true;m.textContent='Entrando…';
+ try{const r=await sb.auth.signInWithPassword({email:f.email.value.trim().toLowerCase(),password:f.senha.value});
+  if(r.error){m.textContent='E-mail ou senha incorretos.';return}
+  await checar();if(!eq){m.textContent='Este e-mail não está cadastrado na equipe. Fale com o administrador.';return}
+  f.senha.value='';m.textContent='';$('mlogin').hidden=true;abrirPainel()}
+ catch(err){m.textContent='Sem conexão. Tente de novo.'}finally{b.disabled=false}};
+$('sair').onclick=async()=>{if(sb)await sb.auth.signOut();eq=null;MSGS=[];EQUIPE=[];COMPS=[];rotuloAdm();painel(false)};
+
+/* ----- abas ----- */
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ABAS=[
+ ['inicio','Início','Visão geral','Resumo do IFMAP.','<path d="M3 11 12 3l9 8v10H3z"/>'],
+ ['mapa','Mapa','Mapa','Toque no mapa para criar um ponto, arraste um ponto para movê-lo.','<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>'],
+ ['pontos','Pontos','Pontos do mapa','Adicione, modifique e gere o QR Code de cada local.','<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
+ ['rotas','Rotas','Rotas','Desenhe os caminhos usados na navegação dentro do IF.','<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>'],
+ ['msgs','Mensagens','Mensagens','Dúvidas, sugestões e pedidos de novos pontos.','<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'],
+ ['equipe','Membros','Membros','Quem pode entrar neste painel.','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 7M18 14c2.4.6 3.5 2.6 3.5 6"/>'],
+ ['conta','Minha conta','Minha conta','Troque a sua senha.','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>']];
+$('ptabs').innerHTML=ABAS.map(([k,n,,,i])=>`<button class="pn-tab" type="button" role="tab" data-t="${k}">${svg(i)}<span>${n}</span><i hidden></i></button>`).join('');
+const painel=on=>{$('madm').hidden=!on;document.body.style.overflow=on?'hidden':''};
+$('pver').onclick=()=>painel(false);
+function irAba(k){aba=k;
+ document.querySelectorAll('.pn-tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==k));
+ document.querySelectorAll('.pn-sec[data-t]').forEach(x=>x.hidden=x.dataset.t!=k);
+ const a=ABAS.find(x=>x[0]==k);$('ptit').textContent=a[2];$('psub').textContent=a[3];
+ if(k!='mapa')escolhendo=false;
+ desenharAba();$('pcont').scrollTop=0}
+function desenharAba(){({inicio:pInicio,mapa:pMapa,pontos:listaAdm,rotas:pRotas,msgs:listarMsgs,equipe:pEquipe,conta:()=>$('cmsg').textContent=''})[aba]()}
+$('ptabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)irAba(b.dataset.t)};
+function selo(){const n=MSGS.filter(x=>!x.respondida).length,i=document.querySelector('.pn-tab[data-t="msgs"] i');i.textContent=n;i.hidden=!n}
+async function dadosPainel(){if(!sb||!eq)return;
+ const[m,e,c]=await Promise.all([sb.from('mensagens').select('*').order('criado_em',{ascending:false}).limit(500),sb.from('equipe').select('*').order('criado_em'),sb.from('compromissos').select('*').order('data'),carregar()]);
+ MSGS=m.data||[];EQUIPE=e.data||[];COMPS=c.data||[];selo();
+ $('pavis').textContent=semSetup||c.error?'⚠ Falta atualizar o banco: rode o arquivo setup.sql no SQL Editor do Supabase.':''}
+async function abrirPainel(){$('quem2').textContent=`${eq.nome||eq.email} · ${cargo(eq.papel)}`;painel(true);irAba('inicio');
+ try{await dadosPainel()}catch(e){$('pavis').textContent='Sem conexão com o banco.'}
+ if(!['pontos','rotas'].includes(aba)||!editando)desenharAba()}
+
+/* ----- início: boas-vindas, relógio, calendário, equipe ----- */
+function relogio(){const d=new Date();$('hora').textContent=d.toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});$('data').textContent=d.toLocaleDateString('pt-BR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'})}
+setInterval(relogio,5000);
+const cartao=(r,v,s,c='')=>`<div class="pn-st ${c}"><small>${r}</small><b>${v}</b><span>${s}</span></div>`;
+const listaEquipe=()=>EQUIPE.map(x=>`<div class="info"><span class="av" style="flex:none">${esc((x.nome||x.email)[0].toUpperCase())}</span><span>${esc(x.nome||x.email)}</span><span class="tag2 ${x.papel=='admin'?'':'s'}" style="flex:none">${cargo(x.papel)}</span></div>`).join('')||'<p class="vazio">Ninguém para mostrar.</p>';
+function pInicio(){relogio();$('ola').textContent=`Seja bem-vindo(a), ${eq.nome||eq.email.split('@')[0]}!`;
+ const novas=MSGS.filter(m=>!m.respondida),pedidos=novas.filter(m=>m.tipo=='Adicionar ponto').length,sem=LOCAIS.filter(l=>!fotoOk(l.foto_url)).length;
+ $('pstats').innerHTML=cartao('Pontos no mapa',LOCAIS.length,'em todos os andares','r')+cartao('Rotas',ROTAS.length,'para navegação')+cartao('Mensagens novas',novas.length,`${MSGS.length} no total`,'v')+cartao('Pessoas na equipe',EQUIPE.length,'com acesso ao painel');
+ const info=[[novas.length?'bad':'ok',novas.length?`${novas.length} mensagem(ns) aguardando resposta`:'Nenhuma mensagem pendente','msgs'],
+  [pedidos?'bad':'ok',pedidos?`${pedidos} pedido(s) para adicionar ponto`:'Nenhum pedido de novo ponto','msgs'],
+  [ROTAS.length?'ok':'bad',ROTAS.length?`${ROTAS.length} rota(s) disponíveis`:'Nenhuma rota cadastrada: a navegação precisa delas','rotas'],
+  [sem?'':'ok',sem?`${sem} ponto(s) sem foto para o street view`:'Todos os pontos têm foto','pontos']];
+ $('pinfo').innerHTML=info.map(([c,t,k])=>`<div class="info"><i class="dot ${c}"></i><span>${t}</span><button class="sm" type="button" data-ir="${k}">Ver</button></div>`).join('');
+ $('pequipe').innerHTML=listaEquipe();
+ $('ptiles').innerHTML=ABAS.slice(1).map(a=>`<button class="tile" type="button" data-ir="${a[0]}"><b>${a[1]}</b><span>${a[3]}</span></button>`).join('');
+ calendario()}
+$('madm').addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)irAba(b.dataset.ir)});
+const hojeTZ=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+let mesRef=new Date(+hojeTZ().slice(0,4),+hojeTZ().slice(5,7)-1,1);
+function calendario(){const y=mesRef.getFullYear(),m=mesRef.getMonth(),dois=n=>String(n).padStart(2,'0'),pre=`${y}-${dois(m+1)}`,hoje=hojeTZ();
+ let h=`<div class="cal-h"><button class="sm" type="button" data-mes="-1" aria-label="Mês anterior">‹</button><strong>${mesRef.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</strong><button class="sm" type="button" data-mes="1" aria-label="Próximo mês">›</button></div><div class="cal">`;
+ h+=['D','S','T','Q','Q','S','S'].map(d=>`<span class="w">${d}</span>`).join('')+'<span></span>'.repeat(mesRef.getDay());
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=`${pre}-${dois(d)}`;h+=`<button type="button" data-dia="${k}" class="${k==hoje?'hj':''} ${COMPS.some(c=>c.data==k)?'ev':''}">${d}</button>`}
+ const L2=COMPS.filter(c=>c.data.startsWith(pre));
+ h+='</div>'+(L2.map(c=>`<div class="info"><b>${c.data.slice(8)}/${c.data.slice(5,7)}</b><span>${esc(c.titulo)}</span><button class="sm d" type="button" data-cdel="${esc(c.id)}" aria-label="Excluir compromisso">✕</button></div>`).join('')||'<p class="m">Toque em um dia para adicionar um compromisso.</p>');
+ $('pcal').innerHTML=h}
+$('pcal').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.mes){mesRef.setMonth(mesRef.getMonth()+ +b.dataset.mes);calendario()}
+ else if(b.dataset.dia){const k=b.dataset.dia,t=prompt(`Novo compromisso em ${k.slice(8)}/${k.slice(5,7)}:`);if(!t||!t.trim())return;
+  const r=await sb.from('compromissos').insert({data:k,titulo:t.trim().slice(0,120),criado_por:eq.email}).select().single();
+  if(r.error)return alert('Não foi possível salvar. O setup.sql já foi executado?');COMPS.push(r.data);COMPS.sort((a,b)=>a.data.localeCompare(b.data));calendario()}
+ else if(b.dataset.cdel&&confirm('Excluir este compromisso?')){const r=await sb.from('compromissos').delete().eq('id',b.dataset.cdel);
+  if(r.error)return alert('Não foi possível excluir.');COMPS=COMPS.filter(c=>String(c.id)!=b.dataset.cdel);calendario()}};
+
+/* ----- gravação de pontos ----- */
+/* se o banco ainda está vazio, grava antes os pontos iniciais, para nenhum sumir */
+async function garantirBase(){if(bancoTemPontos)return null;const r=await sb.from('locais').upsert(BASE.map(ponto),{onConflict:'id'});if(!r.error)bancoTemPontos=true;return r.error}
+async function atualizarPonto(id,campos){const e=await garantirBase();if(e)return e;
+ const r=await sb.from('locais').update(campos).eq('id',id).select();
+ if(r.error)return r.error;if(!r.data||!r.data.length)return{message:'sem permissão ou ponto inexistente'};await carregar();return null}
+
+/* ----- aba Mapa ----- */
+let amap,amarc=[],aandar='terreo';
+function pMapa(){
+ if(!amap){amap=novoMapa('amap');
+  amap.on('click',e=>{const la=e.latlng.lat,lo=e.latlng.lng;
+   if(escolhendo){escolhendo=false;irAba('pontos');posicao(la,lo);$('pmsg').textContent='Posição escolhida. Falta salvar.';return}
+   L.popup().setLatLng(e.latlng).setContent(popup('<b>Novo local</b>',[['➕ Adicionar ponto aqui',()=>{amap.closePopup();novoPonto();fp.andar.value=aandar;posicao(la,lo);irAba('pontos')}]])).openOn(amap)})}
+ $('mandares').innerHTML=chipsAndar(aandar);
+ $('mmsg').textContent=escolhendo?'Toque no mapa no lugar do ponto.':'';
+ amarc.forEach(m=>m.remove());amarc=[];
+ LOCAIS.filter(l=>l.andar==aandar).forEach(l=>{const m=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l),draggable:true}).addTo(amap);
+  m.bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b>`,[['✏️ Editar',()=>editar(l.id)],['▦ QR Code',()=>abrirCodigo(l.id)],['👣 Ver o local',()=>passeio([l])]]));
+  m.on('dragend',async()=>{const p=m.getLatLng();
+   if(confirm(`Mover "${l.nome}" para esta posição?`)){const e=await atualizarPonto(l.id,{lat:+p.lat.toFixed(7),lng:+p.lng.toFixed(7)});pMapa();$('mmsg').textContent=e?'Não foi possível mover: '+e.message:'Ponto movido.'}else pMapa()});
+  amarc.push(m)});
+ setTimeout(()=>amap.invalidateSize(),60)}
+$('mandares').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aandar=b.dataset.a;pMapa()}};
+
+/* ----- aba Pontos ----- */
+const fp=$('fponto').elements;
+fp.grupo.innerHTML=Object.entries(GRUPOS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
+fp.andar.innerHTML=ANDARES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+fp.icone.innerHTML=ICONES.map(([i,n])=>`<option value="${i}">${i} ${n}</option>`).join('');
+$('pfa').innerHTML='<option value="">Todos os andares</option>'+ANDARES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+const posicao=(la,lo)=>{fp.lat.value=(+la).toFixed(7);fp.lng.value=(+lo).toFixed(7)};
+function novoPonto(){editando=null;$('fponto').reset();$('ftit').textContent='Novo ponto';$('psalvar').textContent='Adicionar ponto';$('pcancel').hidden=true;$('tirar').hidden=true;$('pmsg').textContent=''}
+function editar(id){const l=achar(id);if(!l)return;novoPonto();editando=id;
+ fp.nome.value=l.nome;fp.grupo.value=l.grupo;fp.andar.value=l.andar;
+ if(!ICONES.some(i=>i[0]==l.icone))fp.icone.add(new Option(l.icone+' (atual)',l.icone));
+ fp.icone.value=l.icone;fp.descricao.value=l.descricao||'';posicao(l.lat,l.lng);
+ $('ftit').textContent=`Modificar: ${l.nome}`;$('psalvar').textContent='Salvar alterações';$('pcancel').hidden=false;$('tirar').hidden=!l.foto_url;
+ if(amap)amap.closePopup();irAba('pontos')}
+$('pcancel').onclick=novoPonto;
+function listaAdm(){const f=$('pfa').value,q=$('pbusca').value.trim().toLowerCase(),L2=LOCAIS.filter(l=>(!f||l.andar==f)&&l.nome.toLowerCase().includes(q));
+ $('lpts').innerHTML=L2.map(l=>`<div class="pt" data-id="${esc(l.id)}"><span>${esc(l.icone)}</span><span>${esc(l.nome)} <small>· ${NA[l.andar]||''}${fotoOk(l.foto_url)?' · 📷':''}</small></span><span class="acts"><button type="button" class="sm" data-ac="editar">Editar</button><button type="button" class="sm v" data-ac="qr">QR Code</button><button type="button" class="sm" data-ac="ver">Ver no mapa</button><button type="button" class="sm d" data-ac="del">Excluir</button></span></div>`).join('')||'<p class="vazio">Nenhum ponto aqui.</p>'}
+$('pfa').onchange=$('pbusca').oninput=listaAdm;
+$('pmapa').onclick=()=>{const a=fp.andar.value;escolhendo=true;aandar=a;irAba('mapa')};
+$('ppos').onclick=()=>{$('pmsg').textContent='Buscando localização…';
+ navigator.geolocation.getCurrentPosition(p=>{posicao(p.coords.latitude,p.coords.longitude);$('pmsg').textContent=`Posição preenchida (precisão de cerca de ${Math.round(p.coords.accuracy)} m).`},()=>$('pmsg').textContent='Não foi possível obter a localização.',{enableHighAccuracy:true,timeout:10000})};
+/* reduz a foto antes de enviar */
+async function enviarFoto(id,arq){const img=await createImageBitmap(arq),k=Math.min(1,4096/img.width),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),nome=`${id}-${Date.now()}.jpg`;
+ const r=await sb.storage.from('fotos').upload(nome,blob,{contentType:'image/jpeg'});if(r.error)throw r.error;
+ return sb.storage.from('fotos').getPublicUrl(nome).data.publicUrl}
+$('fponto').onsubmit=async e=>{e.preventDefault();const m=$('pmsg'),bt=$('psalvar');
+ if(!sb||!eq){m.textContent='Faça login novamente.';return}
+ const la=parseFloat(fp.lat.value),lo=parseFloat(fp.lng.value),nome=fp.nome.value.trim();
+ if(!nome||isNaN(la)||isNaN(lo)){m.textContent='Informe o nome e a posição (ou escolha no mapa).';return}
+ /* o código (id) nunca muda na edição: os QR Codes já impressos continuam valendo */
+ const id=editando||(nome.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ponto')+'-'+Date.now().toString(36);
+ const d={nome,grupo:fp.grupo.value,andar:fp.andar.value,icone:fp.icone.value,lat:la,lng:lo,descricao:fp.descricao.value.trim()};
+ bt.disabled=true;m.textContent='Salvando…';
+ try{if(fp.foto.files[0])d.foto_url=await enviarFoto(id,fp.foto.files[0]);else if(fp.semfoto.checked)d.foto_url='';
+  let erro;if(editando)erro=await atualizarPonto(id,d);else{erro=await garantirBase();if(!erro){erro=(await sb.from('locais').insert({id,...d,criado_por:eq.email})).error;await carregar()}}
+  if(erro){m.textContent='Não foi possível salvar: '+erro.message;return}
+  const era=editando;novoPonto();listaAdm();m.textContent=era?'Alterações salvas.':'Ponto adicionado! O QR Code dele já pode ser gerado na lista.'}
+ catch(err){m.textContent='Não foi possível salvar: '+(err.message||'verifique a foto e a conexão.')}
+ finally{bt.disabled=false}};
+$('lpts').onclick=async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const id=b.closest('[data-id]').dataset.id,a=b.dataset.ac;
+ if(a=='editar')editar(id);
+ else if(a=='qr')abrirCodigo(id);
+ else if(a=='ver'){painel(false);$('mapa-sec').scrollIntoView({behavior:'smooth'});ir(id)}
+ else if(confirm(`Excluir "${achar(id).nome}"? O QR Code impresso desse ponto deixa de funcionar.`)){
+  let erro=await garantirBase();if(!erro){const r=await sb.from('locais').delete().eq('id',id).select();erro=r.error||(!r.data||!r.data.length?{message:'sem permissão'}:null)}
+  if(erro){$('pmsg').textContent='Não foi possível excluir: '+erro.message;return}
+  if(editando==id)novoPonto();await carregar();listaAdm()}};
+
+/* ----- QR Code de cada ponto ----- */
+let codigoId=null;
+const lerUrl=()=>{try{return localStorage.getItem('ifmap-url')||''}catch(e){return''}};
+const urlSite=()=>lerUrl()||SITE_URL||(location.protocol=='https:'?location.origin+location.pathname:'');
+const linkDe=id=>{const u=new URL(urlSite());u.search='';u.hash='';u.searchParams.set('local',id);return u.href};
+function desenharCodigo(c,id){const l=achar(id),x=c.getContext('2d'),q=qrcode(0,'M');q.addData(linkDe(id));q.make();
+ c.width=600;c.height=760;x.fillStyle='#fff';x.fillRect(0,0,600,760);
+ const g=x.createLinearGradient(0,0,600,0);g.addColorStop(0,'#b8061c');g.addColorStop(.48,'#000');g.addColorStop(1,'#0b7a39');x.fillStyle=g;x.fillRect(0,0,600,100);
+ x.textAlign='center';x.fillStyle='#fff';x.font='900 52px Arial';x.fillText('IFMAP',300,68);
+ const n=q.getModuleCount(),s=Math.floor(500/(n+2)),o=Math.floor((600-s*n)/2),y=120+Math.floor((500-s*n)/2);
+ x.fillStyle='#000';for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect(o+j*s,y+i*s,s,s);
+ x.font='700 34px Arial';x.fillText(l.nome,300,664,560);x.font='22px Arial';x.fillStyle='#444';x.fillText(NA[l.andar]||'',300,698);x.fillText('Escaneie para ver onde você está',300,734)}
+function previa(){const c=$('codec'),m=$('codem'),url=urlSite();
+ c.hidden=true;$('cbaixar').disabled=$('ccopiar').disabled=true;
+ if(!/^https?:\/\/.+/.test(url)){m.textContent='Informe o endereço onde o site está publicado para gerar o QR Code.';return}
+ if(!window.qrcode){m.textContent='Não foi possível carregar o gerador de QR Code. Verifique a internet.';return}
+ try{desenharCodigo(c,codigoId)}catch(e){m.textContent='Endereço inválido.';return}
+ c.hidden=false;$('cbaixar').disabled=$('ccopiar').disabled=false;
+ m.textContent=url.startsWith('https:')?`Vinculado ao ponto: ${linkDe(codigoId)}`:'Atenção: sem https a câmera e o GPS não funcionam no celular.'}
+function abrirCodigo(id){codigoId=id;$('surl').value=urlSite();$('mcode').hidden=false;previa()}
+$('surl').onchange=()=>{try{localStorage.setItem('ifmap-url',$('surl').value.trim())}catch(e){}previa()};
+$('cbaixar').onclick=()=>{const a=document.createElement('a');a.href=$('codec').toDataURL('image/png');a.download=`qr-${codigoId}.png`;a.click()};
+$('ccopiar').onclick=()=>navigator.clipboard.writeText(linkDe(codigoId)).then(()=>$('codem').textContent='Link copiado.',()=>$('codem').textContent=linkDe(codigoId));
+$('pimp').onclick=()=>{if(!/^https?:\/\/.+/.test(urlSite())||!window.qrcode){abrirCodigo(LOCAIS[0].id);return}
+ const f=$('pfa').value,c=document.createElement('canvas');
+ $('print').innerHTML='';LOCAIS.filter(l=>!f||l.andar==f).forEach(l=>{desenharCodigo(c,l.id);const i=new Image();i.src=c.toDataURL();$('print').appendChild(i)});
+ document.body.classList.add('imprimindo');setTimeout(()=>print(),300)};
+addEventListener('afterprint',()=>document.body.classList.remove('imprimindo'));
+
+/* ----- aba Rotas ----- */
+let rmapa,rcam=[],randar='terreo';
+const fr=$('frota').elements;
+function pRotas(){
+ if(!rmapa){rmapa=novoMapa('rmap');rmapa.on('click',e=>{paradas.push({lat:+e.latlng.lat.toFixed(7),lng:+e.latlng.lng.toFixed(7),andar:randar});desenharEdicao()})}
+ desenharEdicao();listaRotas();setTimeout(()=>rmapa.invalidateSize(),60)}
+function desenharEdicao(){$('randares').innerHTML=chipsAndar(randar);
+ rcam.forEach(m=>m.remove());rcam=[];const N=paradas.map(noDe);
+ if(N.length>1)rcam.push(L.polyline(N.map(n=>[n.lat,n.lng]),{color:'#38bdf8',weight:5,interactive:false}).addTo(rmapa));
+ LOCAIS.filter(l=>l.andar==randar).forEach(l=>rcam.push(L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).on('click',()=>{paradas.push({ponto:l.id,lat:l.lat,lng:l.lng,andar:l.andar});desenharEdicao()}).addTo(rmapa)));
+ N.forEach((n,i)=>{if(n.andar==randar&&!n.ponto)rcam.push(L.marker([n.lat,n.lng],{interactive:false,icon:L.divIcon({className:'',html:`<div class="parada">${i+1}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(rmapa))});
+ $('rparadas').innerHTML=N.map((n,i)=>`<div class="pt"><span class="av">${i+1}</span><span>${n.ponto?esc(achar(n.ponto).nome):'Trecho do caminho'} <small>· ${NA[n.andar]}</small></span><button type="button" data-tira="${i}">Remover</button></div>`).join('')||'<p class="vazio">Nenhuma parada ainda.</p>'}
+$('randares').onclick=e=>{const b=e.target.closest('[data-a]');if(b){randar=b.dataset.a;desenharEdicao()}};
+$('rparadas').onclick=e=>{const b=e.target.closest('[data-tira]');if(b){paradas.splice(+b.dataset.tira,1);desenharEdicao()}};
+$('rdesf').onclick=()=>{paradas.pop();desenharEdicao()};
+function novaRota(){rotaEd=null;paradas=[];$('frota').reset();$('rtit').textContent='Nova rota';$('romsg').textContent='';if(rmapa)desenharEdicao()}
+$('rnova').onclick=novaRota;
+$('frota').onsubmit=async e=>{e.preventDefault();const m=$('romsg'),nome=fr.nome.value.trim();
+ if(!nome||paradas.length<2){m.textContent='Dê um nome e marque pelo menos 2 paradas.';return}
+ const d={nome,descricao:fr.descricao.value.trim(),paradas};m.textContent='Salvando…';
+ const r=rotaEd?await sb.from('rotas').update(d).eq('id',rotaEd).select():await sb.from('rotas').insert({...d,criado_por:eq.email}).select();
+ if(r.error||!r.data||!r.data.length){m.textContent='Não foi possível salvar. O setup.sql já foi executado?';return}
+ await carregar();novaRota();listaRotas();m.textContent='Rota salva! Ela já vale para a navegação no site.'};
+function listaRotas(){$('lrotas').innerHTML=ROTAS.map(r=>`<div class="pt" data-id="${esc(r.id)}"><span>🧭</span><span>${esc(r.nome)} <small>· ${r.paradas.length} paradas${r.descricao?' · '+esc(r.descricao):''}</small></span><span class="acts"><button type="button" class="sm" data-ac="editar">Editar</button><button type="button" class="sm" data-ac="ver">Ver no site</button><button type="button" class="sm v" data-ac="fotos">Street view</button><button type="button" class="sm d" data-ac="del">Excluir</button></span></div>`).join('')||'<p class="vazio">Nenhuma rota cadastrada.</p>'}
+$('lrotas').onclick=async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const r=ROTAS.find(x=>String(x.id)==b.closest('[data-id]').dataset.id),a=b.dataset.ac;
+ if(a=='editar'){novaRota();rotaEd=r.id;paradas=r.paradas.map(p=>({...p}));fr.nome.value=r.nome;fr.descricao.value=r.descricao||'';$('rtit').textContent=`Modificar: ${r.nome}`;randar=noDe(paradas[0]).andar;desenharEdicao();$('pcont').scrollTop=0}
+ else if(a=='ver'){painel(false);$('chegar').scrollIntoView({behavior:'smooth'});$('prontas').value=String(r.id);$('prontas').onchange()}
+ else if(a=='fotos'){const L2=r.paradas.map(noDe).filter(n=>n.ponto).map(n=>achar(n.ponto));if(L2.length)passeio(L2,true);else $('romsg').textContent='Essa rota não passa por nenhum ponto com nome.'}
+ else if(confirm(`Excluir a rota "${r.nome}"?`)){const x=await sb.from('rotas').delete().eq('id',r.id);if(x.error){$('romsg').textContent='Não foi possível excluir.';return}if(rotaEd==r.id)novaRota();await carregar();listaRotas()}};
+
+/* ----- aba Mensagens ----- */
+const filtradas=()=>{const s=$('fst').value,t=$('ftp').value,q=$('fbu').value.trim().toLowerCase();
+ return MSGS.filter(m=>(!s||(s=='r')==!!m.respondida)&&(!t||m.tipo==t)&&(!q||`${m.nome} ${m.email} ${m.texto}`.toLowerCase().includes(q)))};
+function listarMsgs(){const L2=filtradas();
+ $('lmsgs').innerHTML=L2.map(m=>`<article class="msg${m.respondida?' ok':''}" data-id="${esc(m.id)}"><div class="top"><span class="tag2 ${m.tipo=='Sugestão'?'s':m.tipo=='Adicionar ponto'?'p':''}">${esc(m.tipo)}</span><b>${esc(m.nome)}</b><span>${esc(m.email)}</span><time>${new Date(m.criado_em).toLocaleString('pt-BR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'})}</time></div><p>${esc(m.texto)}</p>${m.tipo=='Adicionar ponto'?`<p class="m">${NA[m.andar]||'Andar não informado'}${m.lat!=null?' · localização anexada':' · sem localização'}</p>`:''}<div class="acts"><a class="sm" href="mailto:${encodeURIComponent(m.email).replace('%40','@')}?subject=${encodeURIComponent('Re: '+m.tipo+' – IFMAP')}">Responder por e-mail</a>${m.tipo=='Adicionar ponto'?'<button type="button" class="sm v" data-ac="criar">Criar este ponto</button>':''}<button type="button" class="sm" data-ac="ok">${m.respondida?'Reabrir':'Marcar como respondida'}</button><button type="button" class="sm d" data-ac="del">Excluir</button></div></article>`).join('')||`<div class="pn-card"><p class="vazio">${MSGS.length?'Nenhuma mensagem com esses filtros.':'Nenhuma mensagem recebida ainda.'}</p></div>`}
+$('fst').onchange=$('ftp').onchange=$('fbu').oninput=listarMsgs;
+$('lmsgs').onclick=async e=>{const b=e.target.closest('[data-ac]');if(!b)return;const m=MSGS.find(x=>String(x.id)==b.closest('[data-id]').dataset.id),a=b.dataset.ac;
+ if(a=='criar'){novoPonto();if(NA[m.andar])fp.andar.value=m.andar;if(m.lat!=null)posicao(m.lat,m.lng);irAba('pontos');$('pmsg').textContent=`Pedido de ${m.nome}: "${m.texto}"`;return}
+ if(a=='ok'){const r=await sb.from('mensagens').update({respondida:!m.respondida}).eq('id',m.id);if(r.error)return alert('Não foi possível atualizar.');m.respondida=!m.respondida}
+ else{if(!confirm('Excluir esta mensagem?'))return;const r=await sb.from('mensagens').delete().eq('id',m.id);if(r.error)return alert('Não foi possível excluir.');MSGS=MSGS.filter(x=>x!==m)}
+ selo();listarMsgs()};
+$('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const L2=[['Data','Nome','E-mail','Assunto','Mensagem','Respondida']].concat(filtradas().map(m=>[new Date(m.criado_em).toLocaleString('pt-BR'),m.nome,m.email,m.tipo,m.texto,m.respondida?'Sim':'Não']));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L2.map(l=>l.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='mensagens-ifmap.csv';a.click()};
+
+/* ----- aba Membros (só administrador cadastra e gerencia) ----- */
+const senhaNova=()=>{const al='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint32Array(12));return[...b].map(n=>al[n%al.length]).join('')};
+async function chamarEquipe(corpo){const r=await sb.functions.invoke('ifmap-equipe',{body:corpo});
+ if(r.error)throw new Error('Não foi possível falar com o servidor. A função "ifmap-equipe" foi publicada no Supabase?');
+ if(!r.data||!r.data.ok)throw new Error((r.data&&r.data.erro)||'Erro inesperado.')}
+async function recarregarEquipe(){const r=await sb.from('equipe').select('*').order('criado_em');EQUIPE=r.data||[];pEquipe()}
+function pEquipe(){$('fmembro').hidden=!adm();const f=$('fmembro').elements;if(!f.senha.value)f.senha.value=senhaNova();
+ $('leq').innerHTML='<h4>Equipe com acesso</h4>'+(EQUIPE.map(x=>`<div class="pt" data-email="${esc(x.email)}"><span class="av">${esc((x.nome||x.email)[0].toUpperCase())}</span><span>${esc(x.nome||x.email)} <small>· ${esc(x.email)}</small></span><span class="tag2 ${x.papel=='admin'?'':'s'}">${cargo(x.papel)}</span>${adm()&&x.email!=eq.email?'<span class="acts"><button type="button" class="sm" data-ac="papel">Trocar cargo</button><button type="button" class="sm" data-ac="senha">Nova senha</button><button type="button" class="sm d" data-ac="remover">Remover</button></span>':''}</div>`).join('')||'<p class="vazio">Ninguém para mostrar.</p>')+(adm()?'':'<p class="m">Só administradores cadastram ou removem pessoas.</p>')}
+$('leq').onclick=async e=>{const b=e.target.closest('[data-ac]');if(!b||!adm())return;const email=b.closest('[data-email]').dataset.email,p=EQUIPE.find(x=>x.email==email),a=b.dataset.ac;
+ try{if(a=='remover'){if(!confirm(`Remover o acesso de ${email}?`))return;await chamarEquipe({acao:'remover',email})}
+  else if(a=='papel'){const n=p.papel=='admin'?'membro':'admin';if(!confirm(`Mudar ${email} para ${cargo(n)}?`))return;await chamarEquipe({acao:'papel',email,papel:n})}
+  else{const s=prompt(`Nova senha para ${email} (mínimo de 8 caracteres):`,senhaNova());if(!s)return;if(s.length<8)return alert('A senha precisa ter pelo menos 8 caracteres.');await chamarEquipe({acao:'senha',email,senha:s});prompt('Senha alterada. Copie e envie para a pessoa:',s)}
+  await recarregarEquipe()}catch(err){alert(err.message)}};
+$('fmembro').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,m=$('emsg'),bt=e.target.querySelector('[type=submit]');
+ if(!adm())return;bt.disabled=true;m.textContent='Cadastrando…';
+ try{const email=f.email.value.trim().toLowerCase(),senha=f.senha.value;
+  await chamarEquipe({acao:'criar',email,senha,nome:f.nome.value.trim(),papel:f.papel.value});
+  e.target.reset();await recarregarEquipe();m.textContent=`Cadastrado! Envie para a pessoa: ${email} / ${senha}`}
+ catch(err){m.textContent=err.message}finally{bt.disabled=false}};
+$('fconta').onsubmit=async e=>{e.preventDefault();const r=await sb.auth.updateUser({password:e.target.elements.senha.value});
+ $('cmsg').textContent=r.error?'Não foi possível trocar a senha: '+r.error.message:'Senha alterada.';if(!r.error)e.target.reset()};
+
+carregar().then(deepLink);checar();
+</script>
+</body>
+</html>
