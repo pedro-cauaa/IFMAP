@@ -273,6 +273,14 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
 .navbarra{display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
 .navbarra button{flex:1;min-width:0;padding:12px 4px;border:0;border-radius:12px;background:#2c2a28;color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}.navbarra button.p{background:#0b7a39}.navbarra button:disabled{opacity:.35;cursor:default}
 #mqr{z-index:2100}
+
+/* acessibilidade */
+#acessos{align-items:center}.ach{font-size:13px;margin-right:4px}
+.pop .ac{display:block;margin-top:4px;color:#0b7a39;font-weight:600}
+label.ck{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}label.ck input{width:auto;margin:0}
+.ac-f{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0}.ac-f legend{font-weight:700;font-size:13px;padding:0 6px}#facess{display:flex;flex-wrap:wrap;gap:8px 18px}
+#acessos{flex-wrap:wrap;overflow:visible}.ach{white-space:nowrap}
+#acessos{display:block}#acpainel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#acpainel[hidden]{display:none}.acbtn.on{border-color:var(--green);background:var(--gs);color:var(--green-t)}
 </style>
 </head>
 <body>
@@ -321,12 +329,13 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
  <h2>Mapa do <em class="g">campus</em></h2>
  <p class="lead">Escolha o andar, busque pelo nome ou toque num ponto para ver os detalhes. A bolinha azul mostra onde você está.</p>
  <div class="aqui" id="aqui" hidden role="status"><b id="aquit"></b><button class="btn" id="aquir" type="button">Para onde vou?</button><button class="btn tg" id="aquiv" type="button">Ver o local</button></div>
+ <div class="floors" id="acessos" role="group" aria-label="Filtrar por acessibilidade"></div>
  <div class="floors" id="andares" role="group" aria-label="Andar"></div>
  <div class="tools"><input id="busca" type="search" placeholder="Buscar local (ex.: biblioteca, ginásio…)" aria-label="Buscar local"><span id="chips" style="display:contents"></span><button class="btn" id="qr" type="button">Escanear QR Code</button><button class="btn tg" id="gps" type="button">📍 Minha localização</button></div>
  <div class="mapbox"><div id="mapa" role="region" aria-label="Mapa do campus"></div><div id="lista"></div></div>
  <p id="msg" role="status"></p>
  <div class="card nav" id="chegar"><h3>Como <em class="r">chegar</em></h3>
-  <div class="grid"><label>De onde<select id="de"></select></label><label>Para onde<select id="para"></select></label><label>Priorizar<select id="prio"><option value="tempo">Menor tempo</option><option value="dist">Menor distância</option></select></label><label>Ou escolha uma rota pronta<select id="prontas"></select></label></div>
+  <div class="grid"><label>De onde<select id="de"></select></label><label>Para onde<select id="para"></select></label><label class="ck f"><input type="checkbox" id="acessivel"> ♿ Rota acessível (evita escadas: só troca de andar por rampa ou elevador)</label><label>Priorizar<select id="prio"><option value="tempo">Menor tempo</option><option value="dist">Menor distância</option></select></label><label>Ou escolha uma rota pronta<select id="prontas"></select></label></div>
   <div class="row"><button class="btn" id="tracar" type="button">Traçar rota</button><button class="btn" id="iniciar" type="button" hidden>▶ Iniciar rota</button><button class="btn t" id="limpar" type="button">Limpar</button><button class="btn tg" id="passeio" type="button" hidden>👣 Ver o caminho em fotos</button></div>
   <div id="opcoes"></div><p class="m" id="rmsg" role="status"></p><ol id="passos"></ol>
  </div>
@@ -395,6 +404,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
      <label>Descrição (opcional)<input name="descricao" maxlength="300"></label>
      <label>Latitude<input name="lat" type="number" step="any" required></label>
      <label>Longitude<input name="lng" type="number" step="any" required></label>
+     <fieldset class="f ac-f"><legend>Acessibilidade deste local</legend><div id="facess"></div></fieldset>
      <label class="f">Foto do local (street view). Aceita foto comum ou panorâmica 360°<input name="foto" type="file" accept="image/*"></label>
      <label class="f" id="tirar" hidden><span><input name="semfoto" type="checkbox"> Remover a foto atual</span></label>
      <div class="row f"><button class="btn t" id="pmapa" type="button">Escolher no mapa</button><button class="btn t" id="ppos" type="button">Usar minha posição</button><button class="btn" type="submit" id="psalvar">Adicionar ponto</button><button class="btn t" id="pcancel" type="button" hidden>Cancelar edição</button></div>
@@ -512,7 +522,9 @@ const BASE=[
 ["bloco-im", "Bloco de IM", "setor", -7.1368208333120355, -34.87327092746262, "terreo", "🔧"]
 ];
 
-const ponto=a=>({id:a[0],nome:a[1],grupo:a[2],lat:a[3],lng:a[4],andar:a[5],icone:a[6],descricao:'',foto_url:''});
+const ACESS=[['rampa','♿','Rampa'],['elevador','🛗','Elevador'],['tatil','🦯','Piso tátil'],['banheiro','🚻','Banheiro adaptado'],['vaga','🅿️','Vaga PCD'],['braile','⠃','Sinalização em braile'],['libras','🤟','Atendimento em Libras']];
+const rec=l=>Array.isArray(l&&l.acess)?l.acess:[];
+const ponto=a=>({id:a[0],nome:a[1],grupo:a[2],lat:a[3],lng:a[4],andar:a[5],icone:a[6],descricao:'',foto_url:'',acess:[]});
 let LOCAIS=BASE.map(ponto),ROTAS=[],bancoTemPontos=false,semSetup=false;
 const achar=id=>LOCAIS.find(l=>l.id==id);
 const cor=l=>(GRUPOS[l.grupo]||GRUPOS.setor)[1];
@@ -528,21 +540,28 @@ const mkIcon=l=>L.divIcon({className:'',html:`<div class="pin" style="background
 function botao(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b}
 function popup(html,botoes){const d=document.createElement('div');d.className='pop';d.innerHTML=html;botoes.forEach(([t,f])=>d.appendChild(botao(t,f)));return d}
 
-let marc={},andar='terreo';const ativos=new Set(Object.keys(GRUPOS));
+let marc={},andar='terreo';const ativos=new Set(Object.keys(GRUPOS)),exigidos=new Set();
 function aplicar(){
  Object.values(marc).forEach(m=>m.remove());marc={};
  const q=$('busca').value.trim().toLowerCase();let h='';
  LOCAIS.forEach(l=>{
-  marc[l.id]=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b><span>${(GRUPOS[l.grupo]||GRUPOS.setor)[0]} · ${NA[l.andar]||''}</span>${l.descricao?`<span>${esc(l.descricao)}</span>`:''}`,
+  marc[l.id]=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b><span>${(GRUPOS[l.grupo]||GRUPOS.setor)[0]} · ${NA[l.andar]||''}</span>${l.descricao?`<span>${esc(l.descricao)}</span>`:''}${rec(l).length?`<span class="ac">${ACESS.filter(a=>rec(l).includes(a[0])).map(a=>`${a[1]} ${a[2]}`).join(' · ')}</span>`:''}`,
    [['🧭 Ir até aqui',()=>{$('para').value=l.id;map.closePopup();$('chegar').scrollIntoView({behavior:'smooth'});tracar()}],['👣 Ver o local',()=>passeio([l])]]));
-  if(l.andar==andar&&ativos.has(l.grupo)&&l.nome.toLowerCase().includes(q)){marc[l.id].addTo(map);h+=`<button type="button" data-id="${esc(l.id)}"><span class="ic">${esc(l.icone)}</span>${esc(l.nome)}</button>`}});
- $('lista').innerHTML=h||`<p class="vazio">Nenhum ponto${q?' encontrado':' cadastrado neste andar ainda'}.</p>`;
+  if(l.andar==andar&&ativos.has(l.grupo)&&[...exigidos].every(k=>rec(l).includes(k))&&l.nome.toLowerCase().includes(q)){marc[l.id].addTo(map);h+=`<button type="button" data-id="${esc(l.id)}"><span class="ic">${esc(l.icone)}</span>${esc(l.nome)}</button>`}});
+ $('lista').innerHTML=h||`<p class="vazio">Nenhum ponto${q||exigidos.size?' encontrado':' cadastrado neste andar ainda'}.</p>`;
  $('nloc').textContent=LOCAIS.length;
 }
 const chipsAndar=a=>ANDARES.map(([k,n])=>`<button class="chip${k==a?' on':''}" type="button" data-a="${k}">${n}</button>`).join('');
 function setAndar(a){andar=a;$('andares').innerHTML=chipsAndar(a);aplicar();desenharRota()}
 $('andares').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAndar(b.dataset.a)};
 $('chips').innerHTML=Object.entries(GRUPOS).map(([k,[n,c]])=>`<button class="chip" type="button" data-g="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
+$('acessos').innerHTML='<button class="chip acbtn" id="acbtn" type="button" aria-expanded="false" aria-controls="acpainel">♿ Acessibilidade</button><div id="acpainel" hidden>'+ACESS.map(([k,i,n])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false">${i} ${n}</button>`).join('')+'<button class="chip" type="button" id="aclimpar" hidden>Limpar filtro</button></div>';
+function acRotulo(){const n=exigidos.size;$('acbtn').textContent='♿ Acessibilidade'+(n?` (${n})`:'');$('acbtn').classList.toggle('on',n>0);$('aclimpar').hidden=!n}
+$('acbtn').onclick=()=>{const p=$('acpainel');p.hidden=!p.hidden;$('acbtn').setAttribute('aria-expanded',!p.hidden)};
+$('acessos').addEventListener('click',e=>{
+ if(e.target.id=='aclimpar'){exigidos.clear();$('acpainel').querySelectorAll('[data-k]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')});acRotulo();aplicar();return}
+ const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;exigidos.has(k)?exigidos.delete(k):exigidos.add(k);
+ b.classList.toggle('on',exigidos.has(k));b.setAttribute('aria-pressed',exigidos.has(k));acRotulo();aplicar()});
 $('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const k=b.dataset.g;
  ativos.has(k)?ativos.delete(k):ativos.add(k);b.classList.toggle('off',!ativos.has(k));aplicar()};
 $('busca').oninput=aplicar;
@@ -556,14 +575,15 @@ $('lista').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;
 /* ===== Navegação: o caminho é calculado sobre os trechos das rotas cadastradas ===== */
 function metros(a,b){const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371000}
 const noDe=p=>{const l=p.ponto&&achar(p.ponto);return l?{lat:l.lat,lng:l.lng,andar:l.andar,ponto:l.id}:{lat:p.lat,lng:p.lng,andar:p.andar}};
-function grafo(){const N=[],V=[];
+function grafo(acessivel){const N=[],V=[];
+ const sobe=n=>{const l=n.ponto&&achar(n.ponto);return rec(l).includes('elevador')||rec(l).includes('rampa')};
  const indice=p=>{const n=noDe(p);
   let i=N.findIndex(m=>n.ponto&&m.ponto==n.ponto);
   if(i<0)i=N.findIndex(m=>m.andar==n.andar&&metros(m,n)<4&&!(m.ponto&&n.ponto));
   if(i<0){N.push(n);V.push(new Set());return N.length-1}
   if(n.ponto&&!N[i].ponto)N[i]=n;return i};
  ROTAS.forEach(r=>{let a=null;(r.paradas||[]).forEach(p=>{const b=indice(p);
-  if(a!==null&&a!==b){V[a].add(b);V[b].add(a)}a=b})});
+  if(a!==null&&a!==b&&!(acessivel&&N[a].andar!=N[b].andar&&!sobe(N[a])&&!sobe(N[b]))){V[a].add(b);V[b].add(a)}a=b})});
  return{N,V}}
 /* liga um local fora das rotas ao nó mais próximo do mesmo andar */
 function entrada(G,p,max){let i=p.ponto?G.N.findIndex(n=>n.ponto==p.ponto):-1;if(i>=0)return i;
@@ -591,7 +611,7 @@ function varios(G,a,b,custo,K){const primeiro=menor(G,a,b,custo);if(!primeiro)re
   const prox=[...B.values()].sort((x,y)=>peso(x)-peso(y))[0];B.delete(prox.join());A.push(prox)}
  return A}
 /* compara os caminhos possíveis entre origem e destino */
-function caminhos(origem,destino,prio){const G=grafo(),a=entrada(G,origem,origem.gps?60:15),b=entrada(G,destino,15);if(a<0||b<0)return[];
+function caminhos(origem,destino,prio,acessivel){const G=grafo(acessivel),a=entrada(G,origem,origem.gps?60:15),b=entrada(G,destino,15);if(a<0||b<0)return[];
  const unicos=new Map();['tempo','dist'].forEach(k=>varios(G,a,b,CUSTO[k],5).forEach(c=>unicos.set(c.join(),c)));
  let L2=[...unicos.values()].map(ids=>{const c=ids.map(i=>G.N[i]);
   if(c[0].ponto!==origem.ponto||!origem.ponto)c.unshift(origem);
@@ -633,11 +653,12 @@ function tracar(){const d=$('de').value,p=achar($('para').value);limparRota();
  else if(eu){const g=eu.getLatLng();o={lat:g.lat,lng:g.lng,andar:'terreo',gps:true}}
  if(!o){$('rmsg').textContent='Não sei onde você está. Escaneie um QR Code, ative o GPS ou escolha a origem.';return}
  if(o.ponto==p.id){$('rmsg').textContent='Você já está no destino.';return}
- alternativas=caminhos(o,{lat:p.lat,lng:p.lng,andar:p.andar,ponto:p.id},$('prio').value);
- if(!alternativas.length){$('rmsg').textContent=`Ainda não há caminho cadastrado entre esses locais. ${p.nome} fica a cerca de ${Math.round(metros(o,p))} m em linha reta, a ${rumo(o,p)} (${NA[p.andar]}).`;ir(p.id);return}
+ const ac=$('acessivel').checked;
+ alternativas=caminhos(o,{lat:p.lat,lng:p.lng,andar:p.andar,ponto:p.id},$('prio').value,ac);
+ if(!alternativas.length){$('rmsg').textContent=`Ainda não há caminho${ac?' acessível':''} cadastrado entre esses locais${ac?' (mudanças de andar só passam por pontos com rampa ou elevador)':''}.`+`  ${p.nome} fica a cerca de ${Math.round(metros(o,p))} m em linha reta, a ${rumo(o,p)} (${NA[p.andar]}).`;ir(p.id);return}
  listarAlternativas();escolher(0)}
 $('tracar').onclick=tracar;$('limpar').onclick=limparRota;
-$('prio').onchange=()=>{if(alternativas.length)tracar()};
+$('acessivel').onchange=$('prio').onchange=()=>{if(alternativas.length)tracar()};
 $('prontas').onchange=()=>{const v=$('prontas').value,r=ROTAS.find(x=>String(x.id)==v);limparRota();if(!r)return;$('prontas').value=v;mostrarRota(r.paradas.map(noDe))};
 $('passeio').onclick=()=>passeio(rotaAtual.filter(n=>n.ponto).map(n=>achar(n.ponto)),true);
 
@@ -928,6 +949,7 @@ $('mandares').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aandar=b.da
 
 /* ----- aba Pontos ----- */
 const fp=$('fponto').elements;
+$('facess').innerHTML=ACESS.map(([k,i,n])=>`<label class="ck"><input type="checkbox" value="${k}"> ${i} ${n}</label>`).join('');
 fp.grupo.innerHTML=Object.entries(GRUPOS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
 fp.andar.innerHTML=ANDARES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 fp.icone.innerHTML=ICONES.map(([i,n])=>`<option value="${i}">${i} ${n}</option>`).join('');
@@ -937,12 +959,12 @@ function novoPonto(){editando=null;$('fponto').reset();$('ftit').textContent='No
 function editar(id){const l=achar(id);if(!l)return;novoPonto();editando=id;
  fp.nome.value=l.nome;fp.grupo.value=l.grupo;fp.andar.value=l.andar;
  if(!ICONES.some(i=>i[0]==l.icone))fp.icone.add(new Option(l.icone+' (atual)',l.icone));
- fp.icone.value=l.icone;fp.descricao.value=l.descricao||'';posicao(l.lat,l.lng);
+ fp.icone.value=l.icone;fp.descricao.value=l.descricao||'';[...document.querySelectorAll('#facess input')].forEach(c=>c.checked=rec(l).includes(c.value));posicao(l.lat,l.lng);
  $('ftit').textContent=`Modificar: ${l.nome}`;$('psalvar').textContent='Salvar alterações';$('pcancel').hidden=false;$('tirar').hidden=!l.foto_url;
  if(amap)amap.closePopup();irAba('pontos')}
 $('pcancel').onclick=novoPonto;
 function listaAdm(){const f=$('pfa').value,q=$('pbusca').value.trim().toLowerCase(),L2=LOCAIS.filter(l=>(!f||l.andar==f)&&l.nome.toLowerCase().includes(q));
- $('lpts').innerHTML=L2.map(l=>`<div class="pt" data-id="${esc(l.id)}"><span>${esc(l.icone)}</span><span>${esc(l.nome)} <small>· ${NA[l.andar]||''}${fotoOk(l.foto_url)?' · 📷':''}</small></span><span class="acts"><button type="button" class="sm" data-ac="editar">Editar</button><button type="button" class="sm v" data-ac="qr">QR Code</button><button type="button" class="sm" data-ac="ver">Ver no mapa</button><button type="button" class="sm d" data-ac="del">Excluir</button></span></div>`).join('')||'<p class="vazio">Nenhum ponto aqui.</p>'}
+ $('lpts').innerHTML=L2.map(l=>`<div class="pt" data-id="${esc(l.id)}"><span>${esc(l.icone)}</span><span>${esc(l.nome)} <small>· ${NA[l.andar]||''}${fotoOk(l.foto_url)?' · 📷':''}${rec(l).length?' · ♿':''}</small></span><span class="acts"><button type="button" class="sm" data-ac="editar">Editar</button><button type="button" class="sm v" data-ac="qr">QR Code</button><button type="button" class="sm" data-ac="ver">Ver no mapa</button><button type="button" class="sm d" data-ac="del">Excluir</button></span></div>`).join('')||'<p class="vazio">Nenhum ponto aqui.</p>'}
 $('pfa').onchange=$('pbusca').oninput=listaAdm;
 $('pmapa').onclick=()=>{const a=fp.andar.value;escolhendo=true;aandar=a;irAba('mapa')};
 $('ppos').onclick=()=>{$('pmsg').textContent='Buscando localização…';
@@ -959,7 +981,7 @@ $('fponto').onsubmit=async e=>{e.preventDefault();const m=$('pmsg'),bt=$('psalva
  if(!nome||isNaN(la)||isNaN(lo)){m.textContent='Informe o nome e a posição (ou escolha no mapa).';return}
  /* o código (id) nunca muda na edição: os QR Codes já impressos continuam valendo */
  const id=editando||(nome.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ponto')+'-'+Date.now().toString(36);
- const d={nome,grupo:fp.grupo.value,andar:fp.andar.value,icone:fp.icone.value,lat:la,lng:lo,descricao:fp.descricao.value.trim()};
+ const d={nome,grupo:fp.grupo.value,andar:fp.andar.value,icone:fp.icone.value,lat:la,lng:lo,descricao:fp.descricao.value.trim(),acess:[...document.querySelectorAll('#facess input:checked')].map(c=>c.value)};
  bt.disabled=true;m.textContent='Salvando…';
  try{if(fp.foto.files[0])d.foto_url=await enviarFoto(id,fp.foto.files[0]);else if(fp.semfoto.checked)d.foto_url='';
   let erro;if(editando)erro=await atualizarPonto(id,d);else{erro=await garantirBase();if(!erro){erro=(await sb.from('locais').insert({id,...d,criado_por:eq.email})).error;await carregar()}}
