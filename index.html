@@ -281,6 +281,13 @@ label.ck{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
 .ac-f{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0}.ac-f legend{font-weight:700;font-size:13px;padding:0 6px}#facess{display:flex;flex-wrap:wrap;gap:8px 18px}
 #acessos{flex-wrap:wrap;overflow:visible}.ach{white-space:nowrap}
 #acessos{display:block}#acpainel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#acpainel[hidden]{display:none}.acbtn.on{border-color:var(--green);background:var(--gs);color:var(--green-t)}
+#aclista{display:grid;gap:8px}#macess .row{display:flex;gap:10px;margin-top:6px}#macess .row .btn{flex:1;justify-content:center}
+.acit{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.acit .ico{font-size:22px;width:28px;text-align:center}.acit .tx{flex:1;min-width:0;display:flex;flex-direction:column}.acit .tx b{font-size:15px}.acit .tx small{font-size:12.5px;color:var(--mut,#6b6663)}
+.acit .sw{width:42px;height:24px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}.acit .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.acit.on{border-color:var(--green);background:var(--gs)}.acit.on .sw{background:var(--green)}.acit.on .sw::after{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.acit .sw,.acit .sw::after{transition:none}}
+.acit.lim{color:var(--red-t);font-weight:700;justify-content:center}
 </style>
 </head>
 <body>
@@ -522,7 +529,7 @@ const BASE=[
 ["bloco-im", "Bloco de IM", "setor", -7.1368208333120355, -34.87327092746262, "terreo", "🔧"]
 ];
 
-const ACESS=[['rampa','♿','Rampa'],['elevador','🛗','Elevador'],['tatil','🦯','Piso tátil'],['banheiro','🚻','Banheiro adaptado'],['vaga','🅿️','Vaga PCD'],['braile','⠃','Sinalização em braile'],['libras','🤟','Atendimento em Libras']];
+const ACESS=[['rampa','♿','Rampa','Acesso para cadeira de rodas e carrinhos'],['elevador','🛗','Elevador','Troca de andar sem escadas'],['tatil','🦯','Piso tátil','Guia para pessoas cegas ou com baixa visão'],['banheiro','🚻','Banheiro adaptado','Espaço e barras de apoio'],['vaga','🅿️','Vaga PCD','Estacionamento reservado']];
 const rec=l=>Array.isArray(l&&l.acess)?l.acess:[];
 const ponto=a=>({id:a[0],nome:a[1],grupo:a[2],lat:a[3],lng:a[4],andar:a[5],icone:a[6],descricao:'',foto_url:'',acess:[]});
 let LOCAIS=BASE.map(ponto),ROTAS=[],bancoTemPontos=false,semSetup=false;
@@ -545,7 +552,7 @@ function aplicar(){
  Object.values(marc).forEach(m=>m.remove());marc={};
  const q=$('busca').value.trim().toLowerCase();let h='';
  LOCAIS.forEach(l=>{
-  marc[l.id]=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b><span>${(GRUPOS[l.grupo]||GRUPOS.setor)[0]} · ${NA[l.andar]||''}</span>${l.descricao?`<span>${esc(l.descricao)}</span>`:''}${rec(l).length?`<span class="ac">${ACESS.filter(a=>rec(l).includes(a[0])).map(a=>`${a[1]} ${a[2]}`).join(' · ')}</span>`:''}`,
+  marc[l.id]=L.marker([l.lat,l.lng],{title:l.nome,icon:mkIcon(l)}).bindPopup(popup(`<b>${esc(l.icone)} ${esc(l.nome)}</b><span>${(GRUPOS[l.grupo]||GRUPOS.setor)[0]} · ${NA[l.andar]||''}</span>${l.descricao?`<span>${esc(l.descricao)}</span>`:''}${rec(l).length?`<span class="ac">${ACESS.filter(a=>rec(l).includes(a[0])).map(a=>a[2]).join(' · ')}</span>`:''}`,
    [['🧭 Ir até aqui',()=>{$('para').value=l.id;map.closePopup();$('chegar').scrollIntoView({behavior:'smooth'});tracar()}],['👣 Ver o local',()=>passeio([l])]]));
   if(l.andar==andar&&ativos.has(l.grupo)&&[...exigidos].every(k=>rec(l).includes(k))&&l.nome.toLowerCase().includes(q)){marc[l.id].addTo(map);h+=`<button type="button" data-id="${esc(l.id)}"><span class="ic">${esc(l.icone)}</span>${esc(l.nome)}</button>`}});
  $('lista').innerHTML=h||`<p class="vazio">Nenhum ponto${q||exigidos.size?' encontrado':' cadastrado neste andar ainda'}.</p>`;
@@ -555,13 +562,16 @@ const chipsAndar=a=>ANDARES.map(([k,n])=>`<button class="chip${k==a?' on':''}" t
 function setAndar(a){andar=a;$('andares').innerHTML=chipsAndar(a);aplicar();desenharRota()}
 $('andares').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAndar(b.dataset.a)};
 $('chips').innerHTML=Object.entries(GRUPOS).map(([k,[n,c]])=>`<button class="chip" type="button" data-g="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
-$('acessos').innerHTML='<button class="chip acbtn" id="acbtn" type="button" aria-expanded="false" aria-controls="acpainel">♿ Acessibilidade</button><div id="acpainel" hidden>'+ACESS.map(([k,i,n])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false">${i} ${n}</button>`).join('')+'<button class="chip" type="button" id="aclimpar" hidden>Limpar filtro</button></div>';
-function acRotulo(){const n=exigidos.size;$('acbtn').textContent='♿ Acessibilidade'+(n?` (${n})`:'');$('acbtn').classList.toggle('on',n>0);$('aclimpar').hidden=!n}
-$('acbtn').onclick=()=>{const p=$('acpainel');p.hidden=!p.hidden;$('acbtn').setAttribute('aria-expanded',!p.hidden)};
-$('acessos').addEventListener('click',e=>{
- if(e.target.id=='aclimpar'){exigidos.clear();$('acpainel').querySelectorAll('[data-k]').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')});acRotulo();aplicar();return}
- const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;exigidos.has(k)?exigidos.delete(k):exigidos.add(k);
- b.classList.toggle('on',exigidos.has(k));b.setAttribute('aria-pressed',exigidos.has(k));acRotulo();aplicar()});
+$('acessos').innerHTML='<button class="chip acbtn" id="acbtn" type="button" aria-haspopup="dialog">Acessibilidade</button>';
+const macess=document.createElement('div');macess.className='ov';macess.id='macess';macess.hidden=true;
+macess.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-labelledby="actit"><button class="x" type="button" data-x aria-label="Fechar">×</button><h3 id="actit">Acessibilidade</h3><p class="m">Toque para ligar ou desligar. O mapa mostra só os locais que têm tudo o que você marcou.</p><div id="aclista"></div><div class="row"><button class="btn t" type="button" id="aclimpar">Limpar</button><button class="btn" type="button" id="acok" data-x>Ver no mapa</button></div></div>';
+document.body.appendChild(macess);
+$('aclista').innerHTML=ACESS.map(([k,i,n,d])=>`<button class="acit" type="button" role="switch" data-k="${k}" aria-checked="false"><span class="ico">${i}</span><span class="tx"><b>${n}</b><small>${d}</small></span><span class="sw"></span></button>`).join('');
+function acRotulo(){const n=exigidos.size;$('acbtn').textContent='Acessibilidade'+(n?` (${n})`:'');$('acbtn').classList.toggle('on',n>0)}
+$('acbtn').onclick=()=>{macess.hidden=false};
+$('aclista').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;exigidos.has(k)?exigidos.delete(k):exigidos.add(k);
+ b.setAttribute('aria-checked',exigidos.has(k));b.classList.toggle('on',exigidos.has(k));acRotulo();aplicar()};
+$('aclimpar').onclick=()=>{exigidos.clear();$('aclista').querySelectorAll('[data-k]').forEach(b=>{b.setAttribute('aria-checked','false');b.classList.remove('on')});acRotulo();aplicar()};
 $('chips').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const k=b.dataset.g;
  ativos.has(k)?ativos.delete(k):ativos.add(k);b.classList.toggle('off',!ativos.has(k));aplicar()};
 $('busca').oninput=aplicar;
